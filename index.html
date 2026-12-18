@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunch Games</title>
+<meta name="description" content="Party games for a work lunch: number bingo, a live quiz, two truths and a lie, and star tic-tac-toe. A main screen hosts and everyone joins by scanning a QR code with their phone. English and Traditional Chinese.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--deep:#1f2130;--soft:#f2f3f8;--P:#3b5bfd;--ink:#1f2130;--mute:#6b6f80;--line:#e6e8f0;--sun:#ffd23f;--teal:#13978a;--B:#2f6fe4;--I:#e5383b;--N:#7a6ff0;--G:#2a9d5c;--O:#f29e00;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Nunito,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Baloo 2","Noto Sans TC",sans-serif;line-height:1.05;margin:0}
+.zh{display:block;font-family:"Noto Sans TC",sans-serif;font-weight:700;font-size:.72em;opacity:.85;letter-spacing:.02em}
+small.zh{display:inline;margin-left:.4em}
+button,input,textarea,select{font:inherit}
+button{min-height:46px;border:0;border-radius:16px;padding:10px 18px;font-weight:800;cursor:pointer;background:var(--ink);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.sun{background:var(--sun);color:var(--ink)}button.sun{background:var(--P);color:#fff;box-shadow:0 4px 0 #2338b8}.teal{background:var(--teal)}.ghost{background:var(--soft);color:var(--ink);box-shadow:none;border:2px solid var(--line)}
+.card{background:#fff;color:var(--ink);border-radius:24px;padding:20px;border:2px solid var(--line);box-shadow:0 6px 18px rgba(31,33,48,.06)}
+input,textarea{width:100%;border:2px solid var(--line);border-radius:14px;padding:12px;font-size:17px;color:var(--ink);background:#fff}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{max-width:1100px;margin:auto;padding:28px 18px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;min-height:100vh}
+#home h1{font-size:clamp(42px,7vw,72px)}#home h1 .zh{color:var(--P)}#home .lead{color:var(--mute)}
+#home h1 .zh{font-size:.5em;margin-top:6px}
+#home .lead{font-size:18px;max-width:30em}
+.trio{display:grid;gap:12px}
+.trio .card{display:flex;gap:14px;align-items:center;padding:14px 16px}
+.trio i{flex:none;width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font:800 26px "Baloo 2";color:#fff;font-style:normal}
+.trio b{font-size:19px}
+.start{display:grid;gap:12px}
+.start form{display:grid;gap:10px}
+.start .row{display:flex;gap:10px;flex-wrap:wrap}
+.start .row>*{flex:1 1 140px}
+#jcode{text-transform:uppercase;letter-spacing:.25em;font-weight:900;font-size:22px;text-align:center}
+#homeErr{color:#fff;background:var(--I);border-radius:12px;padding:8px 12px;font-weight:700}
+@media(max-width:820px){#home{grid-template-columns:minmax(0,1fr);min-height:0}}
+</style>
+<section id="home">
+  <div>
+    <h1>Lunch Games<span class="zh">午餐派對遊戲</span></h1>
+    <p class="lead">One screen hosts, everyone plays on their phone. No app, no sign-up. Just scan and play.<span class="zh">一個螢幕主持，大家用手機一起玩。不用下載、不用註冊，掃描就能玩。</span></p>
+    <div class="trio">
+      <div class="card"><i style="background:var(--B)">B</i><span><b>Number bingo</b> <small class="zh">數字賓果</small><br><span style="color:var(--mute)">Everyone gets a card. The TV calls the balls.</span></span></div>
+      <div class="card"><i style="background:var(--teal)">?</i><span><b>Live quiz</b> <small class="zh">即時問答</small><br><span style="color:var(--mute)">Answer on your phone. Faster answers score more.</span></span></div>
+      <div class="card"><i style="background:var(--O)">2+1</i><span><b>Two truths and a lie</b> <small class="zh">兩真一假</small><br><span style="color:var(--mute)">Guess which fact about a colleague is made up.</span></span></div>
+      <div class="card"><i style="background:var(--I)">X</i><span><b>Star tic-tac-toe</b> <small class="zh">井字棋</small><br><span style="color:var(--mute)">Two people play on their phones, everyone watches.</span></span></div>
+    </div>
+  </div>
+  <div class="start">
+    <div class="card">
+      <h2 style="font-size:28px">Join a game <small class="zh">加入遊戲</small></h2>
+      <p style="color:var(--mute);margin:6px 0 12px">Type the 4-letter code on the main screen. <small class="zh">輸入主畫面上的代碼</small></p>
+      <form id="joinForm">
+        <div class="row"><input id="jcode" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Game code"><input id="jname" maxlength="16" placeholder="Your name 你的名字" aria-label="Your name"></div>
+        <button class="sun" type="submit" style="font-size:20px">Join <small class="zh">加入</small></button>
+      </form>
+    </div>
+    <button id="goHost" class="teal" style="font-size:18px;padding:16px">Host on this screen (TV or laptop) <small class="zh">在此螢幕主持</small></button>
+    <p id="homeErr" hidden></p>
+  </div>
+</section>
+
+<style>
+#host{min-height:100vh;display:flex;flex-direction:column}
+.bar{display:flex;gap:12px;align-items:center;padding:12px 20px;flex-wrap:wrap;background:var(--deep);color:#fff}
+.bar h1{font-size:26px;margin-right:8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{background:rgba(255,255,255,.12);box-shadow:none;border:0;color:#fff}
+.tabs button.on{background:#fff;color:var(--ink)}
+.chip{margin-left:auto;display:flex;align-items:center;gap:12px;background:#fff;color:var(--ink);border-radius:16px;padding:6px 12px 6px 6px}
+.chip .qr{width:64px;height:64px}
+.chip .qr svg,.bigqr svg{display:block;width:100%;height:auto}
+.chip b{font:900 30px/1 "Baloo 2";letter-spacing:.12em}
+.chip span{font-size:13px;color:var(--mute);font-weight:700;line-height:1.2}
+#stage{flex:1;padding:20px;display:grid}
+.net{font-size:14px;font-weight:700;color:var(--mute)}
+.net::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#ccc;margin-right:6px}
+.net.ok::before{background:#5fe38a}.net.bad::before{background:#111}
+.big{font:900 clamp(40px,6vw,80px)/1 "Baloo 2","Noto Sans TC",sans-serif}
+.ctl{display:flex;flex-wrap:wrap;gap:10px}
+.lead2{font-size:clamp(18px,2vw,24px)}
+.names{display:flex;flex-wrap:wrap;gap:8px}
+.names span{background:var(--soft);border:2px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:800}
+.names span.off{opacity:.45}
+.board{display:grid;gap:8px}
+.lb{display:grid;gap:8px}
+.lb div{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--line);color:var(--ink);border-radius:16px;padding:10px 16px;font-weight:800;font-size:clamp(16px,1.8vw,22px)}
+.lb em{font-style:normal;width:2em;color:var(--mute)}
+.lb b{margin-left:auto;font-family:"Baloo 2"}
+.lb div:first-child{background:var(--sun)}
+.toast{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9}
+.toast>div{background:#fff;color:var(--ink);border-radius:30px;padding:30px 50px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+</style>
+<section id="host" hidden>
+  <div class="bar">
+    <h1>Lunch Games</h1>
+    <div class="tabs" id="tabs">
+      <button data-game="lobby">Lobby <small class="zh">大廳</small></button>
+      <button data-game="bingo">Bingo <small class="zh">賓果</small></button>
+      <button data-game="quiz">Quiz <small class="zh">問答</small></button>
+      <button data-game="ttl">Two truths <small class="zh">兩真一假</small></button>
+      <button data-game="ttt">Tic-tac-toe <small class="zh">井字棋</small></button>
+    </div>
+    <div class="chip"><div class="qr" id="qrSmall"></div><div><b id="codeSmall">····</b><span id="countSmall">0 players · 0 人</span><br><span class="net" id="hostNet">Connecting…</span></div></div>
+  </div>
+  <div id="stage"></div>
+  <div class="toast" id="toast" hidden></div>
+</section>
+
+<style>
+#play{max-width:560px;margin:auto;padding:12px 14px 30px;min-height:100vh}
+.pbar{display:flex;align-items:center;gap:10px;padding:4px 0 12px}
+.pbar b{font:800 20px "Baloo 2"}
+.pbar .net{margin-left:auto}
+#pstage{display:grid;gap:14px}
+.wait{text-align:center;padding:30px 10px}
+.wait .big{font-size:44px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{min-height:120px;font-size:19px;color:#fff;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:12px}
+.opt .s{font-size:30px;line-height:1}
+.oA{background:var(--I)}.oB{background:var(--B)}.oC{background:var(--O)}.oD{background:var(--G)}
+.opt.pick{outline:6px solid #fff;outline-offset:-6px}
+.opt.dim{opacity:.35}
+</style>
+<section id="play" hidden>
+  <div class="pbar"><b id="meName"></b><span class="net" id="cliNet">Connecting…</span></div>
+  <div id="pstage"></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const PREFIX='lunchgames-njs-';
+const PUBLIC_URL='https://njabuloshong1.github.io/lunch-games/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=(s,n=16)=>String(s??'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,n);
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const L=(en,zh)=>`${en}<span class="zh">${zh}</span>`;
+const Li=(en,zh)=>`${en} <small class="zh">${zh}</small>`;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+let CID=store.get('lg-cid',null)||Math.random().toString(36).slice(2,12);store.set('lg-cid',CID);
+function qrSVG(url){if(!window.qrcode)return'';const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true});}
+function lockScreen(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});}catch(e){}}
+
+// ================= Game content =================
+const COLS='BINGO',COLC=['var(--B)','var(--I)','var(--N)','var(--G)','var(--O)'];
+const letter=n=>COLS[Math.floor((n-1)/15)];
+const colOf=n=>Math.floor((n-1)/15);
+const SAMPLE_Q=[
+ ['Which planet is known as the Red Planet?','哪一顆行星被稱為「紅色星球」？',[['Mars','火星'],['Venus','金星'],['Jupiter','木星'],['Saturn','土星']],0],
+ ['How many legs does a spider have?','蜘蛛有幾隻腳？',[['6','6'],['8','8'],['10','10'],['12','12']],1],
+ ['Bubble tea was first made in which country?','珍珠奶茶起源於哪個國家？',[['Japan','日本'],['Thailand','泰國'],['Taiwan','台灣'],['Korea','韓國']],2],
+ ['Which ocean is the largest?','世界上最大的海洋是？',[['Atlantic','大西洋'],['Pacific','太平洋'],['Indian','印度洋'],['Arctic','北冰洋']],1],
+ ['What gas do plants take in from the air?','植物從空氣中吸收哪一種氣體？',[['Oxygen','氧氣'],['Nitrogen','氮氣'],['Carbon dioxide','二氧化碳'],['Helium','氦氣']],2],
+ ['How many minutes are in one day?','一天有幾分鐘？',[['1,000','1,000'],['1,240','1,240'],['1,440','1,440'],['2,400','2,400']],2],
+ ['What is the largest mammal?','體型最大的哺乳動物是？',[['Elephant','大象'],['Blue whale','藍鯨'],['Giraffe','長頸鹿'],['Hippo','河馬']],1],
+ ['Which festival is famous for mooncakes?','哪個節日以吃月餅聞名？',[['Dragon Boat Festival','端午節'],['Lantern Festival','元宵節'],['Mid-Autumn Festival','中秋節'],['Lunar New Year','春節']],2],
+ ['How many players does a soccer team have on the field?','一支足球隊在場上有幾名球員？',[['9','9'],['10','10'],['11','11'],['12','12']],2],
+ ['Blue and yellow mixed make which color?','藍色加黃色會變成什麼顏色？',[['Green','綠色'],['Purple','紫色'],['Orange','橘色'],['Brown','棕色']],0],
+ ['Which continent is Egypt in?','埃及位於哪一洲？',[['Asia','亞洲'],['Europe','歐洲'],['Africa','非洲'],['South America','南美洲']],2],
+ ['How many sides does a hexagon have?','六邊形有幾個邊？',[['5','5'],['6','6'],['7','7'],['8','8']],1],
+ ['What is the smallest prime number?','最小的質數是？',[['1','1'],['2','2'],['3','3'],['5','5']],1],
+ ['Which of these is a fruit, botanically?','以植物學來說，下列哪一個是水果？',[['Carrot','紅蘿蔔'],['Potato','馬鈴薯'],['Tomato','番茄'],['Onion','洋蔥']],2],
+ ['What does a thermometer measure?','溫度計是用來測量什麼的？',[['Weight','重量'],['Temperature','溫度'],['Speed','速度'],['Time','時間']],1]
+].map(([q,qz,o,a])=>({q,qz,o,a}));
+const SHAPES=['▲','◆','●','■'],OCLS=['oA','oB','oC','oD'];
+function parseQuestions(txt){
+  const out=[];
+  for(const line of String(txt).split(/\n/)){
+    const p=line.split('|').map(s=>s.trim()).filter((s,i,a)=>s||i<a.length-1);
+    if(p.length<4)continue;
+    const ans=p[p.length-1].toUpperCase(),opts=p.slice(1,-1).slice(0,4),ai='ABCD'.indexOf(ans);
+    if(opts.length<2||ai<0||ai>=opts.length)continue;
+    out.push({q:clean(p[0],200),qz:'',o:opts.map(o=>[clean(o,80),'']),a:ai});
+  }
+  return out;
+}
+
+// ================= Host state =================
+let mode=null,peer=null,code='';
+const conns=new Map(); // peerId -> {c,cid}
+const players=new Map(); // cid -> {name,online,joined}
+let S={game:'lobby'};
+const QLIMIT=20000,VLIMIT=25000;
+function freshBingo(prev){return{round:(prev?.round||0)+1,called:[],cards:{},winners:[],claims:{},pattern:prev?.pattern||'line',auto:false,every:prev?.every||8,nextAt:0,voice:prev?.voice??true};}
+function freshQuiz(prev){return{qs:prev?.qs||store.get('lg-qs',null)||SAMPLE_Q,i:-1,phase:'idle',answers:{},scores:{},gain:{},start:0,deadline:0,shuffle:prev?.shuffle??false};}
+function freshTTL(){return{phase:'collect',subs:{},done:[],cur:null,votes:{},scores:{},gain:{},deadline:0};}
+S.bingo=freshBingo();S.quiz=freshQuiz();S.ttl=freshTTL();
+
+function makeCard(){
+  const cols=[0,1,2,3,4].map(c=>shuffle(Array.from({length:15},(_,i)=>c*15+i+1)).slice(0,5).sort((a,b)=>a-b));
+  const card=[];for(let r=0;r<5;r++)for(let c=0;c<5;c++)card.push(r===2&&c===2?0:cols[c][r]);
+  return card;
+}
+const LINES5=[...[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>r*5+c)),...[0,1,2,3,4].map(c=>[0,1,2,3,4].map(r=>r*5+c)),[0,6,12,18,24],[4,8,12,16,20]];
+function cardWins(card,called,pattern){
+  const has=new Set(called);const ok=i=>card[i]===0||has.has(card[i]);
+  if(pattern==='full')return card.every((_,i)=>ok(i));
+  return LINES5.some(l=>l.every(ok));
+}
+function callBall(){
+  const B=S.bingo;const left=[];for(let n=1;n<=75;n++)if(!B.called.includes(n))left.push(n);
+  if(!left.length){B.auto=false;return;}
+  const n=left[rnd(left.length)];B.called.push(n);for(const k in B.claims)if(!B.claims[k].ok)delete B.claims[k];B.nextAt=Date.now()+B.every*1000;
+  if(B.voice)say(`${letter(n)}, ${n}`);
+  changed();
+}
+function say(t){try{if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+function toast(html,ms=4000){const t=$('toast');t.innerHTML=`<div>${html}</div>`;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,ms);}
+
+function board(scores){
+  return Object.entries(scores).map(([cid,s])=>({cid,name:players.get(cid)?.name||'?',s})).sort((a,b)=>b.s-a.s);
+}
+function rankOf(scores,cid){const b=board(scores);const i=b.findIndex(x=>x.cid===cid);return i<0?null:i+1;}
+
+// --- quiz
+function quizNext(){
+  const Q=S.quiz;
+  if(Q.i+1>=Q.qs.length){Q.phase='final';changed();return;}
+  Q.i++;Q.phase='q';Q.answers={};Q.gain={};Q.start=Date.now();Q.deadline=Q.start+QLIMIT;changed();
+}
+function quizReveal(){
+  const Q=S.quiz;if(Q.phase!=='q')return;
+  const q=Q.qs[Q.i];Q.phase='reveal';Q.gain={};
+  for(const [cid,a] of Object.entries(Q.answers)){
+    if(a.a===q.a){const g=500+Math.round(500*Math.max(0,1-a.ms/QLIMIT));Q.gain[cid]=g;Q.scores[cid]=(Q.scores[cid]||0)+g;}
+    else Q.gain[cid]=0;
+  }
+  changed();
+}
+// --- two truths
+function ttlNext(){
+  const T=S.ttl;
+  const left=Object.keys(T.subs).filter(c=>!T.done.includes(c));
+  if(!left.length){T.phase='final';T.cur=null;changed();return;}
+  T.cur=left[rnd(left.length)];T.done.push(T.cur);T.phase='vote';T.votes={};T.gain={};T.deadline=Date.now()+VLIMIT;changed();
+}
+function ttlReveal(){
+  const T=S.ttl;if(T.phase!=='vote')return;
+  const sub=T.subs[T.cur];T.phase='reveal';T.gain={};let fooled=0;
+  for(const [cid,v] of Object.entries(T.votes)){if(v===sub.lie){T.gain[cid]=100;T.scores[cid]=(T.scores[cid]||0)+100;}else{T.gain[cid]=0;fooled++;}}
+  T.gain[T.cur]=fooled*50;T.scores[T.cur]=(T.scores[T.cur]||0)+fooled*50;
+  changed();
+}
+
+// --- star tic-tac-toe
+const TN=[[100,100],[300,100],[500,100],[100,300],[300,300],[500,300],[100,500],[300,500],[500,500]];
+const TE=[[0,1],[1,2],[3,4],[4,5],[6,7],[7,8],[0,3],[3,6],[1,4],[4,7],[2,5],[5,8],[0,4],[2,4],[6,4],[8,4]];
+const TL=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const TLIM=30000;
+const tnb=TN.map((_,i)=>TE.filter(e=>e.includes(i)).map(([a,b])=>a===i?b:a));
+const toth=p=>p==='X'?'O':'X';
+const tAt=(g,i)=>g.pieces.find(p=>p.at===i);
+const tCan=(g,i)=>tnb[i].some(j=>!tAt(g,j));
+function tFresh(prev){const round=(prev?.round||0)+1,first=round%2?'X':'O';return{round,pieces:[],placed:{X:0,O:0},phase:'place',turn:first,winner:null,line:null,msg:'',scores:prev?.scores||{X:0,O:0},deadline:Date.now()+TLIM};}
+function tMoves(g,p){const o=[];if(g.phase==='place'){for(let i=0;i<9;i++)if(!tAt(g,i))o.push({type:'place',at:i});}else for(const pc of g.pieces)if(pc.p===p)for(const j of tnb[pc.at])if(!tAt(g,j))o.push({type:'move',from:pc.at,to:j});return o;}
+function tWin(g){for(const l of TL){const a=l.map(i=>tAt(g,i));if(a.every(x=>x&&x.p===a[0].p))return{p:a[0].p,l};}return null;}
+function tTurn(g,p){if(g.phase==='move'&&!tMoves(g,p).length){if(!tMoves(g,toth(p)).length){g.winner='draw';return;}g.msg=`${p} is blocked · ${p} 無路可走`;p=toth(p);}g.turn=p;g.deadline=Date.now()+TLIM;}
+const okI=i=>Number.isInteger(i)&&i>=0&&i<9;
+function tApply(g,who,a){
+  if(!g||g.winner||who!==g.turn||!a||typeof a!=='object')return false;
+  if(g.phase==='place'){if(a.type!=='place'||!okI(a.at)||tAt(g,a.at)||g.placed[who]>=3)return false;g.pieces.push({id:who+g.placed[who],p:who,at:a.at});g.placed[who]++;}
+  else{if(a.type!=='move'||!okI(a.from)||!okI(a.to))return false;const pc=tAt(g,a.from);if(!pc||pc.p!==who||tAt(g,a.to)||!tnb[a.from].includes(a.to))return false;pc.at=a.to;}
+  g.msg='';const w=tWin(g);
+  if(w){g.winner=w.p;g.line=w.l;g.scores[w.p]++;return true;}
+  if(g.phase==='place'&&g.placed.X===3&&g.placed.O===3){g.phase='move';g.msg='Now slide along the lines · 現在沿著線移動';}
+  tTurn(g,toth(who));return true;
+}
+function tTimeout(g){
+  if(!g||g.winner||Date.now()<g.deadline)return false;const p=g.turn;
+  if(g.phase==='place'){const m=tMoves(g,p);tApply(g,p,m[rnd(m.length)]);if(!g.winner)g.msg=`Time's up, a piece was placed for ${p} · 時間到`;}
+  else{tTurn(g,toth(p));if(!g.winner)g.msg=`Time's up, ${p} loses the turn · 時間到`;}
+  return true;
+}
+function freshTTT(prev){return{seats:prev?.seats||{X:null,O:null},g:tFresh(prev?.g)};}
+S.ttt=freshTTT();
+function tttSVG(g,o={}){
+  const lines=TE.map(([a,b])=>`M${TN[a]}L${TN[b]}`).join('');
+  let h=`<svg viewBox="0 0 600 600" class="tsvg"><defs><radialGradient id="tw" cx="45%" cy="35%" r="80%"><stop offset="0" stop-color="#f0cf93"/><stop offset=".6" stop-color="#dcae6c"/><stop offset="1" stop-color="#b9824a"/></radialGradient><radialGradient id="tgX" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#ff7b6c"/><stop offset="1" stop-color="#b9271d"/></radialGradient><radialGradient id="tgO" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#6eb0ff"/><stop offset="1" stop-color="#1b56b0"/></radialGradient></defs>
+  <rect x="8" y="8" width="584" height="584" rx="54" fill="#8a5528"/><rect x="14" y="10" width="572" height="572" rx="50" fill="url(#tw)"/>
+  <path d="${lines}" stroke="#6b3d1b" stroke-width="16" stroke-linecap="round" opacity=".75"/>
+  ${TN.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="36" fill="#6b3d1b" opacity=".85"/>`).join('')}`;
+  if(o.act){
+    if(g.phase==='place')for(let i=0;i<9;i++){if(!tAt(g,i))h+=`<circle cx="${TN[i][0]}" cy="${TN[i][1]}" r="28" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="3" stroke-dasharray="6 6"/>`;}
+    else if(o.sel!=null)for(const j of tnb[o.sel])if(!tAt(g,j))h+=`<path d="M${TN[o.sel]}L${TN[j]}" stroke="var(--sun)" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 16"/><circle cx="${TN[j][0]}" cy="${TN[j][1]}" r="22" fill="var(--sun)"/>`;
+  }
+  if(g.line){const a=TN[g.line[0]],c=TN[g.line[2]];h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" stroke="var(--sun)" stroke-width="16" stroke-linecap="round"/>`;}
+  for(const pc of g.pieces){
+    const [x,y]=TN[pc.at],glyph=pc.p==='X'?`<path d="M-15-15L15 15M15-15L-15 15" stroke="#fff" stroke-width="10" stroke-linecap="round"/>`:`<circle r="15" fill="none" stroke="#fff" stroke-width="9"/>`;
+    const ring=o.sel===pc.at?`<circle r="52" fill="none" stroke="var(--sun)" stroke-width="7"/>`:(o.act&&g.phase==='move'&&o.sel==null&&pc.p===g.turn&&tCan(g,pc.at))?`<circle r="52" fill="none" stroke="var(--sun)" stroke-width="5" stroke-dasharray="10 9"/>`:'';
+    h+=`<g transform="translate(${x},${y})">${ring}<ellipse cy="9" rx="40" ry="37" fill="rgba(0,0,0,.3)"/><circle r="40" fill="url(#tg${pc.p})" ${g.line&&g.line.includes(pc.at)?'stroke="var(--sun)" stroke-width="7"':''}/>${glyph}</g>`;
+  }
+  if(o.act)h+=TN.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="88" fill="transparent" data-ti="${i}" style="cursor:pointer"/>`).join('');
+  return h+'</svg>';
+}
+
+// ================= Host networking =================
+function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:4},()=>A[rnd(A.length)]).join('');}
+function joinLink(){const base=location.protocol.startsWith('http')&&!/^(localhost|127\.)/.test(location.hostname)?location.origin+location.pathname:PUBLIC_URL;return base+'?join='+code;}
+function startHost(){
+  mode='host';lockScreen();
+  $('home').hidden=true;$('host').hidden=false;
+  addEventListener('beforeunload',e=>{if(players.size){e.preventDefault();e.returnValue='';}});
+  code=genCode();openHost();renderHost();
+}
+function openHost(){
+  setNet('hostNet','Connecting…','');
+  peer=new Peer(PREFIX+code);
+  peer.on('open',()=>{setNet('hostNet','Live · 連線中','ok');$('codeSmall').textContent=code;$('qrSmall').innerHTML=qrSVG(joinLink());renderHost();});
+  peer.on('connection',c=>{c.on('data',d=>onMsg(c,d));c.on('close',()=>drop(c));c.on('error',()=>drop(c));});
+  peer.on('disconnected',()=>{setNet('hostNet','Reconnecting…','bad');setTimeout(()=>{if(!peer.destroyed)peer.reconnect();},1500);});
+  peer.on('error',err=>{if(err.type==='unavailable-id'){peer.destroy();code=genCode();openHost();return;}if(err.type!=='peer-unavailable')setNet('hostNet','Problem: '+err.type,'bad');});
+}
+function onMsg(c,d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='hello'){
+    const cid=clean(d.cid||c.peer,40),name=clean(d.name)||'Player';
+    conns.set(c.peer,{c,cid});
+    const p=players.get(cid);
+    players.set(cid,{name,online:true,joined:p?.joined||Date.now()});
+    changed();return;
+  }
+  const info=conns.get(c.peer);if(!info)return;
+  const cid=info.cid;
+  if(d.t==='b_claim'&&S.game==='bingo'){
+    const B=S.bingo,card=B.cards[cid];if(!card)return;
+    if(B.winners.some(w=>w.cid===cid))return;
+    const ok=cardWins(card,B.called,B.pattern);
+    B.claims[cid]={ok,at:B.called.length};
+    if(ok){B.winners.push({cid,at:B.called.length});B.auto=false;toast(`<div class="big" style="color:var(--I)">BINGO!</div><h2 style="font-size:40px;margin-top:8px">${esc(players.get(cid)?.name)}</h2><p>${['1st','2nd','3rd'][B.winners.length-1]||B.winners.length+'th'} winner · 第 ${B.winners.length} 位贏家</p>`,6000);say('Bingo! '+(players.get(cid)?.name||''));}
+    changed();
+  }else if(d.t==='q_ans'&&S.game==='quiz'){
+    const Q=S.quiz;if(Q.phase!=='q'||d.qi!==Q.i||Q.answers[cid])return;
+    const a=Number(d.a);if(!(a>=0&&a<Q.qs[Q.i].o.length))return;
+    Q.answers[cid]={a,ms:Date.now()-Q.start};
+    const online=[...players.values()].filter(p=>p.online).length;
+    if(Object.keys(Q.answers).length>=online)quizReveal();else changed();
+  }else if(d.t==='ttl_sub'&&S.game==='ttl'){
+    const T=S.ttl;if(T.done.includes(cid))return;
+    const s=(Array.isArray(d.s)?d.s:[]).slice(0,3).map(x=>clean(x,120));
+    const lie=Number(d.lie);if(s.length!==3||s.some(x=>!x)||!(lie>=0&&lie<3))return;
+    T.subs[cid]={s,lie};changed();
+  }else if(d.t==='ttt_sit'&&(d.role==='X'||d.role==='O')){
+    const st=S.ttt.seats,cur=st[d.role];
+    if(!cur||cur===cid||!players.get(cur)?.online){for(const r of['X','O'])if(st[r]===cid)st[r]=null;st[d.role]=cid;S.ttt.g.deadline=Date.now()+TLIM;}
+    changed();
+  }else if(d.t==='ttt_stand'){for(const r of['X','O'])if(S.ttt.seats[r]===cid)S.ttt.seats[r]=null;changed();
+  }else if(d.t==='ttt_act'&&S.game==='ttt'){
+    const role=['X','O'].find(r=>S.ttt.seats[r]===cid);
+    if(role&&S.ttt.seats.X&&S.ttt.seats.O&&tApply(S.ttt.g,role,d.a)){if(S.ttt.g.winner&&S.ttt.g.winner!=='draw')toast(`<div class="big">${esc(players.get(cid)?.name)}</div><p>${L('wins tic-tac-toe!','贏得井字棋！')}</p>`,3500);}
+    changed();
+  }else if(d.t==='ttt_again'&&S.game==='ttt'){
+    if(['X','O'].some(r=>S.ttt.seats[r]===cid)&&S.ttt.g.winner){S.ttt.g=tFresh(S.ttt.g);}changed();
+  }else if(d.t==='ttl_vote'&&S.game==='ttl'){
+    const T=S.ttl;if(T.phase!=='vote'||cid===T.cur||T.votes[cid]!=null)return;
+    const v=Number(d.v);if(!(v>=0&&v<3))return;
+    T.votes[cid]=v;
+    const voters=[...players.entries()].filter(([k,p])=>p.online&&k!==T.cur).length;
+    if(Object.keys(T.votes).length>=voters)ttlReveal();else changed();
+  }
+}
+function drop(c){const i=conns.get(c.peer);if(!i)return;conns.delete(c.peer);if(![...conns.values()].some(x=>x.cid===i.cid)){const p=players.get(i.cid);if(p)p.online=false;}changed();}
+
+function viewFor(cid){
+  const v={t:'v',game:S.game,name:players.get(cid)?.name,n:players.size};
+  if(S.game==='bingo'){
+    const B=S.bingo;if(!B.cards[cid])B.cards[cid]=makeCard();
+    const win=B.winners.findIndex(w=>w.cid===cid);
+    Object.assign(v,{round:B.round,card:B.cards[cid],called:B.called,pattern:B.pattern,claim:B.claims[cid]||null,place:win<0?0:win+1,winners:B.winners.map(w=>players.get(w.cid)?.name||'?')});
+  }else if(S.game==='quiz'){
+    const Q=S.quiz,q=Q.qs[Q.i];
+    Object.assign(v,{phase:Q.phase,qi:Q.i,total:Q.qs.length,score:Q.scores[cid]||0,rank:rankOf(Q.scores,cid)});
+    if(q&&(Q.phase==='q'||Q.phase==='reveal'))Object.assign(v,{q:{q:q.q,qz:q.qz,o:q.o},left:Q.deadline-Date.now(),mine:Q.answers[cid]?.a??null});
+    if(Q.phase==='reveal')Object.assign(v,{correct:q.a,gain:Q.gain[cid]??null});
+  }else if(S.game==='ttl'){
+    const T=S.ttl,sub=T.cur&&T.subs[T.cur];
+    Object.assign(v,{phase:T.phase,submitted:!!T.subs[cid],played:T.done.includes(cid),mySub:T.subs[cid]||null,score:T.scores[cid]||0,rank:rankOf(T.scores,cid)});
+    if(sub&&(T.phase==='vote'||T.phase==='reveal'))Object.assign(v,{author:players.get(T.cur)?.name,isAuthor:T.cur===cid,s:sub.s,left:T.deadline-Date.now(),mine:T.votes[cid]??null});
+    if(T.phase==='reveal')Object.assign(v,{lie:sub.lie,gain:T.gain[cid]??null});
+  }else if(S.game==='ttt'){
+    const t=S.ttt;
+    Object.assign(v,{g:{...t.g,left:t.g.deadline-Date.now()},left:t.g.deadline-Date.now(),seats:{X:t.seats.X?{name:players.get(t.seats.X)?.name,online:!!players.get(t.seats.X)?.online}:null,O:t.seats.O?{name:players.get(t.seats.O)?.name,online:!!players.get(t.seats.O)?.online}:null},me:['X','O'].find(r=>t.seats[r]===cid)||null});
+  }
+  return v;
+}
+let bcT=null;
+function changed(){
+  if(mode!=='host')return;
+  clearTimeout(bcT);bcT=setTimeout(()=>{renderHost();for(const i of conns.values()){if(i.c.open)try{i.c.send(viewFor(i.cid));}catch(e){}}},60);
+}
+setInterval(()=>{if(mode==='host')for(const i of conns.values())if(i.c.open)try{i.c.send(viewFor(i.cid));}catch(e){}},6000);
+
+// ================= Host rendering =================
+function countLine(){const on=[...players.values()].filter(p=>p.online).length;return `${on} players · ${on} 人`;}
+function lbHTML(scores,n=10){const b=board(scores).slice(0,n);return b.length?`<div class="lb">${b.map((x,i)=>`<div><em>${i+1}</em>${esc(x.name)}<b>${x.s}</b></div>`).join('')}</div>`:`<p>${L('No scores yet','還沒有分數')}</p>`;}
+function renderHost(){
+  $('countSmall').textContent=countLine();
+  for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.game===S.game);
+  const st=$('stage');
+  if(document.activeElement&&document.activeElement.id==='qtext'&&S.game==='quiz'&&S.quiz.phase==='idle')return;
+  st.innerHTML=({lobby:hLobby,bingo:hBingo,quiz:hQuiz,ttl:hTTL,ttt:hTTT})[S.game]();
+  hostTick();
+}
+function hLobby(){
+  const names=[...players.values()].sort((a,b)=>a.joined-b.joined);
+  return `<style>.lob{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:40px;align-items:center;max-width:1200px;margin:auto;width:100%}.bigqr{background:#fff;border:2px solid var(--line);box-shadow:0 10px 30px rgba(31,33,48,.1);border-radius:26px;padding:16px;width:min(44vh,380px)}@media(max-width:800px){.lob{grid-template-columns:minmax(0,1fr)}}</style>
+  <div class="lob"><div class="bigqr">${qrSVG(joinLink())}</div>
+  <div><h2 class="big">${L('Scan to join','掃描加入')}</h2>
+  <p class="lead2">Or open <b>${esc(joinLink().replace(/\?.*/,''))}</b> and type <b style="font-size:1.4em;letter-spacing:.15em">${esc(code)}</b><span class="zh">或打開網址並輸入代碼</span></p>
+  <h3 style="font-size:28px;margin:18px 0 10px">${esc(countLine())}</h3>
+  <div class="names">${names.map(p=>`<span class="${p.online?'':'off'}">${esc(p.name)}</span>`).join('')||`<span>${Li('Waiting for players…','等待玩家加入…')}</span>`}</div>
+  <p class="lead2" style="margin-top:22px">${L('Pick a game at the top when everyone is in.','大家都加入後，在上方選擇遊戲。')}</p></div></div>`;
+}
+function hBingo(){
+  const B=S.bingo,last=B.called[B.called.length-1];
+  const ball=n=>n?`<div class="ball" style="--c:${COLC[colOf(n)]}"><div><span>${letter(n)}</span>${n}</div></div>`:`<div class="ball" style="--c:var(--line)"><div style="font-size:.3em;padding:10px">${L('Press Call','按下叫號')}</div></div>`;
+  const grid=COLS.split('').map((L1,c)=>`<div class="brow"><b style="background:${COLC[c]}">${L1}</b>${Array.from({length:15},(_,i)=>{const n=c*15+i+1;const on=B.called.includes(n);return `<span class="${on?'on':''} ${n===last?'last':''}" style="${on?`background:${COLC[c]}`:''}">${n}</span>`;}).join('')}</div>`).join('');
+  const recent=B.called.slice(-6,-1).reverse();
+  return `<style>
+  .bg{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:28px;align-items:start}
+  .ball{width:min(36vh,320px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.6),transparent 35%),var(--c);display:grid;place-items:center;box-shadow:0 14px 0 rgba(0,0,0,.18),inset 0 -14px 0 rgba(0,0,0,.15);font:900 min(13vh,120px)/1 "Baloo 2";color:var(--ink);animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+  .ball>div{background:#fff;border-radius:50%;width:66%;aspect-ratio:1;display:grid;place-items:center;align-content:center;text-align:center}
+  .ball span{display:block;font-size:.38em;margin-bottom:-.1em;color:var(--mute)}
+  .recent{display:flex;gap:10px;margin:18px 0}
+  .recent i{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:800 22px "Baloo 2";font-style:normal;color:#fff;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+  .brow{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px;margin-bottom:5px}
+  .brow b,.brow span{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font:800 clamp(13px,1.5vw,22px) "Baloo 2"}
+  .brow b{color:#fff;font-size:clamp(16px,2vw,28px)}
+  .brow span{background:var(--soft);color:#a4a8b8}
+  .brow span.on{color:#fff}.brow span.last{outline:4px solid var(--ink);animation:pop .5s}
+  .side{display:grid;gap:12px}
+  .win{background:var(--sun);color:var(--ink);border-radius:18px;padding:12px 16px;font-weight:800}
+  @media(max-width:900px){.bg{grid-template-columns:minmax(0,1fr)}}
+  </style>
+  <div class="bg"><div class="side">
+    ${ball(last)}
+    <div class="recent">${recent.map(n=>`<i style="background:${COLC[colOf(n)]}">${n}</i>`).join('')}</div>
+    <div class="ctl">
+      <button class="sun" data-act="call" style="font-size:22px;padding:14px 28px" ${B.called.length>=75?'disabled':''}>${Li('Call next','下一個號碼')}</button>
+      <button class="${B.auto?'teal':''}" data-act="auto">${B.auto?Li('Auto: on','自動：開'):Li('Auto: off','自動：關')}</button>
+      <select data-act="every" aria-label="Seconds between calls" style="border-radius:14px;padding:8px;border:2px solid var(--line);background:#fff">${[5,8,12,15].map(s=>`<option value="${s}" ${B.every===s?'selected':''}>${s}s</option>`).join('')}</select>
+      <button class="ghost" data-act="voice">${B.voice?Li('Voice: on','語音：開'):Li('Voice: off','語音：關')}</button>
+    </div>
+    <div class="ctl">
+      <button class="ghost" data-act="pattern">${B.pattern==='line'?Li('Win: any line','一條線就贏'):Li('Win: full card','全滿才贏')}</button>
+      <button class="ghost" data-act="newbingo">${Li('New game','新的一局')}</button>
+    </div>
+    <p data-left="bingo" style="font-weight:800;margin:0"></p>
+    ${B.winners.length?`<div class="win">${Li('Winners','贏家')}: ${B.winners.map((w,i)=>`${i+1}. ${esc(players.get(w.cid)?.name)} (${w.at})`).join(' · ')}</div>`:''}
+  </div>
+  <div><h2 style="font-size:28px;margin-bottom:12px">${B.called.length} / 75 ${Li('called','已叫')}</h2>${grid}
+  <p style="opacity:.9">${L('Players tap the numbers on their card and press BINGO. The game checks every claim.','玩家在手機上點選號碼並按下 BINGO，系統會自動檢查。')}</p></div></div>`;
+}
+function hQuiz(){
+  const Q=S.quiz,q=Q.qs[Q.i];
+  const style=`<style>.qq{max-width:1200px;margin:auto;width:100%;display:grid;gap:20px;align-content:start}.qopts{display:grid;grid-template-columns:1fr 1fr;gap:16px}.qopts div{border-radius:22px;padding:18px 22px;font:800 clamp(20px,2.4vw,32px)/1.2 Nunito,"Noto Sans TC";color:#fff;display:flex;align-items:center;gap:14px}.qopts .s{font-size:1.2em}.qopts .no{opacity:.3}.qopts small{margin-left:auto;font-family:"Baloo 2";font-size:1.1em}.qtop{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.timer{height:12px;background:var(--soft);border-radius:9px;overflow:hidden}.timer i{display:block;height:100%;background:var(--P);width:100%}</style>`;
+  if(Q.phase==='idle'){
+    return style+`<div class="qq"><h2 class="big">${L('Live quiz','即時問答')}</h2><p class="lead2">${Q.qs.length} ${Li('questions ready. 20 seconds each. Faster correct answers score more.','題已準備好，每題 20 秒，答得越快分數越高。')}</p>
+    <div class="ctl"><button class="sun" data-act="qstart" style="font-size:22px;padding:14px 28px">${Li('Start quiz','開始問答')}</button><button class="ghost" data-act="qedit">${Li('Use my own questions','使用自己的題目')}</button>${Q.qs!==SAMPLE_Q?`<button class="ghost" data-act="qsample">${Li('Use sample questions','使用範例題目')}</button>`:''}</div>
+    <div class="card" id="qeditor" ${qEdit.open?'':'hidden'}><p style="margin-top:0"><b>One question per line:</b> question | answer A | answer B | answer C | answer D | correct letter<span class="zh">每行一題：題目 | 選項A | 選項B | 選項C | 選項D | 正確答案字母</span></p><textarea id="qtext" rows="8" placeholder="When was our company founded? | 2001 | 2005 | 2010 | 2015 | B">${esc(qEdit.text)}</textarea><p id="qmsg" style="color:var(--mute)">${esc(qEdit.msg)}</p><button class="sun" data-act="qsave">${Li('Save questions','儲存題目')}</button></div></div>`;
+  }
+  if(Q.phase==='final'||Q.phase==='board'){
+    return style+`<div class="qq"><h2 class="big">${Q.phase==='final'?L('Final results','最終結果'):L('Leaderboard','排行榜')}</h2>${lbHTML(Q.scores)}<div class="ctl">${Q.phase==='board'?`<button class="sun" data-act="qnext" style="font-size:22px">${Li('Next question','下一題')}</button>`:`<button class="sun" data-act="qreset">${Li('Play again','再玩一次')}</button>`}</div></div>`;
+  }
+  const answered=Object.keys(Q.answers).length;
+  const counts=q.o.map((_,i)=>Object.values(Q.answers).filter(a=>a.a===i).length);
+  return style+`<div class="qq"><div class="qtop"><b style="font-size:22px">${Q.i+1} / ${Q.qs.length}</b><span style="font-size:20px;font-weight:800">${answered} ${Li('answered','人已作答')}</span><b data-left="quiz" class="big" style="margin-left:auto;font-size:56px"></b></div>
+  ${Q.phase==='q'?'<div class="timer"><i data-bar="quiz"></i></div>':''}
+  <h2 style="font-size:clamp(30px,4vw,56px)">${esc(q.q)}${q.qz?`<span class="zh">${esc(q.qz)}</span>`:''}</h2>
+  <div class="qopts">${q.o.map((o,i)=>`<div class="${OCLS[i]} ${Q.phase==='reveal'&&i!==q.a?'no':''}"><span class="s">${SHAPES[i]}</span><span>${esc(o[0])}${o[1]&&o[1]!==o[0]?`<span class="zh">${esc(o[1])}</span>`:''}</span>${Q.phase==='reveal'?`<small>${counts[i]}</small>`:''}</div>`).join('')}</div>
+  <div class="ctl">${Q.phase==='q'?`<button class="ghost" data-act="qreveal">${Li('Show answer now','立即公布答案')}</button>`:`<button class="sun" data-act="qboard" style="font-size:22px">${Li('Leaderboard','排行榜')}</button><button class="ghost" data-act="qnext">${Li('Next question','下一題')}</button>`}</div></div>`;
+}
+function hTTL(){
+  const T=S.ttl,sub=T.cur&&T.subs[T.cur];
+  const style=`<style>.tt{max-width:1200px;margin:auto;width:100%;display:grid;gap:20px;align-content:start}.facts{display:grid;gap:14px}.facts div{background:#fff;border:2px solid var(--line);color:var(--ink);border-radius:22px;padding:18px 22px;font:800 clamp(20px,2.4vw,32px)/1.25 Nunito,"Noto Sans TC";display:flex;gap:16px;align-items:center}.facts i{flex:none;width:52px;height:52px;border-radius:50%;background:var(--O);color:#fff;display:grid;place-items:center;font:900 26px "Baloo 2";font-style:normal}.facts .lie{background:var(--sun);outline:5px solid var(--ink)}.facts small{margin-left:auto;font-family:"Baloo 2";font-size:1.1em;color:var(--mute)}.timer{height:12px;background:var(--soft);border-radius:9px;overflow:hidden}.timer i{display:block;height:100%;background:var(--P);width:100%}</style>`;
+  if(T.phase==='collect'){
+    const subs=Object.keys(T.subs);
+    return style+`<div class="tt"><h2 class="big">${L('Two truths and a lie','兩真一假')}</h2>
+    <p class="lead2">${L('On your phone, write 2 true facts and 1 lie about yourself, then mark the lie. We will guess together!','請在手機上寫下關於自己的 2 個真實事情和 1 個謊言，並標出哪個是謊言。大家一起來猜！')}</p>
+    <h3 style="font-size:30px">${subs.length} ${Li('people are ready','人已準備好')}</h3>
+    <div class="names">${subs.map(c=>`<span>${esc(players.get(c)?.name)}</span>`).join('')}</div>
+    <div class="ctl"><button class="sun" data-act="tnext" style="font-size:22px" ${subs.length?'':'disabled'}>${Li('Start guessing','開始猜')}</button></div></div>`;
+  }
+  if(T.phase==='final'||T.phase==='board'){
+    const left=Object.keys(T.subs).filter(c=>!T.done.includes(c)).length;
+    return style+`<div class="tt"><h2 class="big">${T.phase==='final'?L('Final results','最終結果'):L('Leaderboard','排行榜')}</h2>${lbHTML(T.scores)}<div class="ctl">${T.phase==='board'&&left?`<button class="sun" data-act="tnext" style="font-size:22px">${Li('Next person','下一位')} (${left})</button>`:''}<button class="ghost" data-act="treset">${Li('New round','新的一輪')}</button></div></div>`;
+  }
+  const voters=Object.keys(T.votes).length;
+  const counts=[0,1,2].map(i=>Object.values(T.votes).filter(v=>v===i).length);
+  const left=Object.keys(T.subs).filter(c=>!T.done.includes(c)).length;
+  return style+`<div class="tt"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><h2 style="font-size:clamp(30px,4vw,54px)">${esc(players.get(T.cur)?.name)}</h2><span style="font-size:20px;font-weight:800">${voters} ${Li('voted','人已投票')}</span><b data-left="ttl" class="big" style="margin-left:auto;font-size:56px"></b></div>
+  ${T.phase==='vote'?'<div class="timer"><i data-bar="ttl"></i></div>':''}
+  <p class="lead2" style="margin:0">${T.phase==='vote'?L('Which one is the lie? Vote on your phone.','哪一個是謊言？用手機投票。'):L('Here is the lie!','謊言是這個！')}</p>
+  <div class="facts">${sub.s.map((s,i)=>`<div class="${T.phase==='reveal'&&i===sub.lie?'lie':''}"><i>${i+1}</i><span>${esc(s)}</span>${T.phase==='reveal'?`<small>${counts[i]}</small>`:''}</div>`).join('')}</div>
+  <div class="ctl">${T.phase==='vote'?`<button class="ghost" data-act="treveal">${Li('Reveal now','立即公布')}</button>`:`<button class="sun" data-act="tboard" style="font-size:22px">${Li('Leaderboard','排行榜')}</button>${left?`<button class="ghost" data-act="tnext">${Li('Next person','下一位')} (${left})</button>`:`<button class="ghost" data-act="tfinal">${Li('Final results','最終結果')}</button>`}`}</div></div>`;
+}
+function hTTT(){
+  const t=S.ttt,g=t.g,nm=r=>t.seats[r]?esc(players.get(t.seats[r])?.name):'';
+  const ready=t.seats.X&&t.seats.O;
+  const status=g.winner?(g.winner==='draw'?L('Draw','平手'):L(`${nm(g.winner)} wins!`,`${nm(g.winner)} 獲勝！`)):ready?L(`${nm(g.turn)}'s turn (${g.turn})`,`輪到 ${nm(g.turn)}`):L('Waiting for 2 players','等待兩位玩家');
+  const seat=r=>`<div class="tseat"><span class="tok" style="background:var(--${r==='X'?'I':'B'})">${r}</span><b>${t.seats[r]?nm(r):Li('Open seat','空位')}</b><span style="margin-left:auto;font:900 34px 'Baloo 2'">${g.scores[r]}</span></div>`;
+  return `<style>.tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:28px;max-width:1200px;margin:auto;width:100%;align-items:start}.tsvg{display:block;width:min(100%,calc(100vh - 160px));height:auto;margin:auto;filter:drop-shadow(0 18px 28px rgba(31,33,48,.25))}.tseat{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:16px;padding:10px 14px;margin-bottom:8px;font-size:20px}.tok{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font:900 22px "Baloo 2"}@media(max-width:900px){.tg{grid-template-columns:minmax(0,1fr)}}</style>
+  <div class="tg"><div>${tttSVG(g)}</div><div style="display:grid;gap:14px">
+  <h2 style="font-size:34px">${status}</h2>
+  ${ready&&!g.winner?`<div class="timer"><i data-bar="ttt"></i></div><b data-left="ttt" style="font-size:22px"></b>`:''}
+  <p style="margin:0;font-weight:700;color:var(--mute)">${esc(g.msg||'')}</p>
+  <div>${seat('X')}${seat('O')}</div>
+  <p style="margin:0">${L('Players tap "Play as X" or "Play as O" on their phone. Everyone else watches on their phone.','玩家在手機上點「當 X」或「當 O」，其他人可以在手機上觀看。')}</p>
+  <div class="ctl"><button class="sun" data-act="tpick">${Li('Pick 2 random players','隨機選兩位')}</button><button class="ghost" data-act="tfree">${Li('Free seats','清空座位')}</button><button class="ghost" data-act="tagain">${Li('New round','新的一局')}</button></div>
+  <details><summary style="cursor:pointer;font-weight:800">${Li('Rules','規則')}</summary><p>${L('Each player places 3 pieces. Then slide one piece along a line to a free spot next to it. Three in a row wins. 30 seconds a turn.','每人先放 3 顆棋子，然後沿著線把一顆棋子移到相鄰的空位。三顆連成一線就贏。每回合 30 秒。')}</p></details>
+  </div></div><style>.timer{height:12px;background:var(--soft);border-radius:9px;overflow:hidden}.timer i{display:block;height:100%;background:var(--P);width:100%}</style>`;
+}
+function hostTick(){
+  if(mode!=='host')return;
+  const now=Date.now();
+  if(S.game==='bingo'){const B=S.bingo;if(B.auto&&now>=B.nextAt)callBall();const el=document.querySelector('[data-left="bingo"]');if(el)el.textContent=B.auto?`Next ball in ${Math.max(0,Math.ceil((B.nextAt-now)/1000))}s · 下一球`:'';}
+  if(S.game==='quiz'&&S.quiz.phase==='q'){const Q=S.quiz;if(now>=Q.deadline)quizReveal();setLeft('quiz',Q.deadline,QLIMIT);}
+  if(S.game==='ttt'){const t=S.ttt;if(t.seats.X&&t.seats.O){if(tTimeout(t.g))changed();setLeft('ttt',t.g.deadline,TLIM);}else t.g.deadline=now+TLIM;}
+  if(S.game==='ttl'&&S.ttl.phase==='vote'){const T=S.ttl;if(now>=T.deadline)ttlReveal();setLeft('ttl',T.deadline,VLIMIT);}
+}
+function setLeft(k,dl,lim){const left=Math.max(0,dl-Date.now());const a=document.querySelector(`[data-left="${k}"]`);if(a)a.textContent=Math.ceil(left/1000);const b=document.querySelector(`[data-bar="${k}"]`);if(b)b.style.width=(left/lim*100)+'%';}
+setInterval(()=>{hostTick();if(mode==='play')playTick();},250);
+
+$('stage').addEventListener('input',e=>{if(e.target.id==='qtext')qEdit.text=e.target.value;});
+let qEdit={open:false,text:'',msg:''};
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.game=b.dataset.game;changed();});
+$('stage').addEventListener('change',e=>{if(e.target.dataset.act==='every'){S.bingo.every=Number(e.target.value);S.bingo.nextAt=Date.now()+S.bingo.every*1000;changed();}});
+$('stage').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
+  const B=S.bingo,Q=S.quiz,T=S.ttl;
+  switch(b.dataset.act){
+    case'call':callBall();break;
+    case'auto':B.auto=!B.auto;B.nextAt=Date.now()+1500;changed();break;
+    case'voice':B.voice=!B.voice;changed();break;
+    case'pattern':B.pattern=B.pattern==='line'?'full':'line';changed();break;
+    case'newbingo':S.bingo=freshBingo(B);changed();break;
+    case'qstart':Q.scores={};Q.i=-1;quizNext();break;
+    case'qedit':qEdit={open:true,msg:'',text:Q.qs===SAMPLE_Q?'':Q.qs.map(q=>[q.q,...q.o.map(o=>o[0]),'ABCD'[q.a]].join(' | ')).join('\n')};renderHost();break;
+    case'qsave':{const qs=parseQuestions(qEdit.text);if(!qs.length){qEdit.msg='No valid lines yet. Check the format above. · 格式不正確';renderHost();break;}Q.qs=qs;store.set('lg-qs',qs);qEdit={open:false,text:'',msg:''};changed();break;}
+    case'qsample':Q.qs=SAMPLE_Q;store.set('lg-qs',null);changed();break;
+    case'qreveal':quizReveal();break;
+    case'qboard':Q.phase='board';changed();break;
+    case'qnext':quizNext();break;
+    case'qreset':S.quiz=freshQuiz(Q);changed();break;
+    case'tnext':ttlNext();break;
+    case'treveal':ttlReveal();break;
+    case'tboard':T.phase='board';changed();break;
+    case'tfinal':T.phase='final';changed();break;
+    case'treset':S.ttl=freshTTL();changed();break;
+    case'tpick':{const on=[...players.entries()].filter(([k,p])=>p.online).map(([k])=>k);shuffle(on);if(on.length>=2){S.ttt.seats={X:on[0],O:on[1]};S.ttt.g=tFresh(S.ttt.g);}changed();break;}
+    case'tfree':S.ttt.seats={X:null,O:null};changed();break;
+    case'tagain':S.ttt.g=tFresh(S.ttt.g);changed();break;
+  }
+});
+
+// ================= Player =================
+let conn=null,joinCode='',myName='',retry=null,V=null,marks=new Set(),marksKey='',lastBall=null,pDraft=store.get('lg-ttl-draft',{s:['','',''],lie:null});
+function startPlay(c,nm){
+  mode='play';joinCode=c;myName=nm;lockScreen();
+  $('home').hidden=true;$('play').hidden=false;$('meName').textContent=nm;
+  $('pstage').innerHTML=`<div class="card wait"><div class="big">${L('Connecting…','連線中…')}</div></div>`;
+  peer=new Peer();
+  peer.on('open',connect);
+  peer.on('disconnected',()=>{if(!peer.destroyed)peer.reconnect();});
+  peer.on('error',err=>{setNet('cliNet',err.type==='peer-unavailable'?`Game ${joinCode} not found yet · 找不到遊戲`:'Reconnecting… · 重新連線','bad');later();});
+}
+function later(){clearTimeout(retry);retry=setTimeout(()=>{if(peer.disconnected)peer.reconnect();else connect();},3000);}
+function connect(){
+  if(conn&&conn.open)return;
+  setNet('cliNet','Connecting… · 連線中','');
+  conn=peer.connect(PREFIX+joinCode,{reliable:true});
+  conn.on('open',()=>{setNet('cliNet','Connected · 已連線','ok');conn.send({t:'hello',cid:CID,name:myName});});
+  conn.on('data',onView);
+  conn.on('close',()=>{setNet('cliNet','Reconnecting… · 重新連線','bad');later();});
+}
+function send(m){if(conn&&conn.open)conn.send(m);}
+let vAt=0,lastKey='';
+function onView(d){
+  if(!d||d.t!=='v')return;
+  vAt=Date.now();
+  const prevKey=lastKey;
+  V=d;
+  if(d.game==='bingo'){const k=joinCode+':'+d.round+':'+(d.card||[]).join(',');if(k!==marksKey){marksKey=k;marks=new Set(store.get('lg-m:'+k,[]));}}
+  // Keep typing in the two-truths form: skip redraw if only counts changed
+  lastKey=JSON.stringify([d.game,d.phase,d.qi,d.submitted,d.played,d.author,d.mine,d.correct,d.lie,d.called&&d.called.length,d.claim,d.place,d.round,d.score,d.rank,d.gain]);
+  if(d.game==='ttl'&&d.phase==='collect'&&!d.submitted&&prevKey===lastKey&&$('pstage').querySelector('form'))return;
+  if(prevKey===lastKey&&d.game!=='bingo'&&d.game!=='ttt')return;
+  renderPlay();
+}
+function playTick(){
+  if(!V||(V.left==null))return;
+  const left=Math.max(0,V.left-(Date.now()-vAt));
+  const el=document.querySelector('[data-pleft]');if(el)el.textContent=Math.ceil(left/1000)+'s';
+}
+function scoreLine(){return V.rank?`<p style="text-align:center;font-weight:800">${V.score} pts · #${V.rank} <small class="zh">分 · 第 ${V.rank} 名</small></p>`:'';}
+function renderPlay(){
+  const v=V,st=$('pstage');
+  if(v.game==='lobby'){st.innerHTML=`<div class="card wait"><div class="big">${L("You're in!",'你已加入！')}</div><p>${L('Watch the main screen. The game will start soon.','請看主畫面，遊戲即將開始。')}</p><p style="color:var(--mute)">${v.n} ${Li('players','位玩家')}</p></div>`;return;}
+  if(v.game==='bingo')return pBingo(st,v);
+  if(v.game==='quiz')return pQuiz(st,v);
+  if(v.game==='ttl')return pTTL(st,v);
+  if(v.game==='ttt')return pTTT(st,v);
+}
+function pBingo(st,v){
+  const last=v.called[v.called.length-1];
+  if(last!==lastBall&&last){lastBall=last;try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}}
+  const called=new Set(v.called);
+  const cells=v.card.map((n,i)=>{
+    if(n===0)return `<button class="cell free" disabled>FREE<small>免費</small></button>`;
+    const m=marks.has(n);
+    return `<button class="cell ${m?'mk':''} ${called.has(n)?'cd':''}" data-n="${n}" aria-pressed="${m}">${n}</button>`;
+  }).join('');
+  let status='';
+  if(v.place)status=`<div class="card" style="background:var(--sun);text-align:center"><div class="big">BINGO!</div><b>${L(`You are winner #${v.place}!`,`你是第 ${v.place} 位贏家！`)}</b></div>`;
+  else if(v.claim&&!v.claim.ok)status=`<div class="card" style="text-align:center"><b>${L('Not a bingo yet. Keep going!','還沒有連線，繼續加油！')}</b></div>`;
+  st.innerHTML=`<style>
+  .pc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .pc .hd{color:#fff;text-align:center;font:900 30px/1.3 "Baloo 2";border-radius:12px}
+  .cell{aspect-ratio:1;padding:0;border-radius:14px;background:#fff;border:2px solid var(--line);color:var(--ink);font:800 clamp(22px,7vw,32px) "Baloo 2";box-shadow:0 3px 0 var(--line);position:relative}
+  .cell.cd::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--teal)}
+  .cell.mk{background:var(--sun)}
+  .cell.mk::before{content:"";position:absolute;inset:12%;border-radius:50%;border:5px solid var(--I);opacity:.85}
+  .cell.free{background:var(--ink);color:var(--sun);font-size:16px;opacity:1}
+  .cell.free small{display:block;font-size:12px}
+  .lastb{display:flex;align-items:center;gap:12px}
+  .lastb i{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font:900 28px/1 "Baloo 2";font-style:normal;color:#fff;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
+  #bingoBtn{font:900 34px "Baloo 2";padding:16px;background:var(--I);color:#fff;box-shadow:0 5px 0 #a8212a}
+  </style>
+  <div class="lastb">${last?`<i style="background:${COLC[colOf(last)]}">${letter(last)}${last}</i>`:'<i style="background:var(--line)">?</i>'}<div><b>${L('Last ball','最新號碼')}</b><span style="opacity:.85">${v.called.length} / 75 · ${v.pattern==='line'?'Any line wins · 一條線':'Full card wins · 全滿'}</span></div></div>
+  ${status}
+  <div class="pc">${COLS.split('').map((c,i)=>`<div class="hd" style="background:${COLC[i]}">${c}</div>`).join('')}${cells}</div>
+  <button id="bingoBtn" ${v.place?'disabled':''}>BINGO!</button>
+  <p style="opacity:.85;font-size:14px;text-align:center;margin:0">${L('Tap numbers to mark them. A small dot means the number was called.','點選號碼做記號。小圓點表示這個號碼已被叫過。')}</p>`;
+}
+function pQuiz(st,v){
+  if(v.phase==='idle'){st.innerHTML=`<div class="card wait"><div class="big">${L('Quiz time!','問答時間！')}</div><p>${L('Get ready. Questions appear on the main screen and answers on your phone.','準備好！題目會出現在主畫面，請在手機上作答。')}</p></div>`;return;}
+  if(v.phase==='board'||v.phase==='final'){st.innerHTML=`<div class="card wait"><div class="big">#${v.rank||'–'}</div><p><b>${v.score} pts</b> · ${v.score} 分</p><p>${v.phase==='final'?L('Thanks for playing!','謝謝參與！'):L('Look at the leaderboard on the main screen.','請看主畫面的排行榜。')}</p></div>`;return;}
+  const q=v.q;
+  if(v.phase==='q'&&v.mine==null){
+    st.innerHTML=`<div style="display:flex;justify-content:space-between;font-weight:800"><span>${v.qi+1} / ${v.total}</span><span data-pleft></span></div><h2 style="font-size:22px">${esc(q.q)}${q.qz?`<span class="zh">${esc(q.qz)}</span>`:''}</h2><div class="opts">${q.o.map((o,i)=>`<button class="opt ${OCLS[i]}" data-a="${i}"><span class="s">${SHAPES[i]}</span>${esc(o[0])}${o[1]&&o[1]!==o[0]?`<span class="zh">${esc(o[1])}</span>`:''}</button>`).join('')}</div>`;
+    playTick();return;
+  }
+  if(v.phase==='q'){st.innerHTML=`<div class="card wait"><div class="big">${L('Locked in!','已作答！')}</div><p>${SHAPES[v.mine]} ${esc(q.o[v.mine][0])}</p><p>${L('Waiting for the others…','等待其他人…')}</p></div>`;return;}
+  const right=v.mine===v.correct;
+  st.innerHTML=`<div class="card wait" style="background:${v.mine==null?'#fff':right?'var(--sun)':'#fff'}"><div class="big">${v.mine==null?L("Time's up",'時間到'):right?L('Correct!','答對了！'):L('Not quite','答錯了')}</div><p>${L('Answer','答案')}: <b>${SHAPES[v.correct]} ${esc(q.o[v.correct][0])}</b></p><p><b>+${v.gain||0}</b> · ${v.score} pts · #${v.rank||'–'}</p></div>`;
+}
+function pTTL(st,v){
+  if(v.phase==='collect'||(!v.author&&!v.submitted&&!v.played&&v.phase!=='final')){
+    if(v.submitted&&!pEditing){st.innerHTML=`<div class="card wait"><div class="big">${L('Ready!','準備好了！')}</div><p>${L('Your facts are in. Wait for your turn on the main screen.','已送出。請等待主畫面輪到你。')}</p><button data-act="edit">${Li('Edit my facts','修改')}</button></div>`;return;}
+    if(v.played){st.innerHTML=`<div class="card wait"><p>${L('Your turn is done. Keep guessing the others!','你已經輪過了，繼續猜其他人吧！')}</p></div>${scoreLine()}`;return;}
+    const d=v.mySub&&pEditing?v.mySub:pDraft;
+    st.innerHTML=`<form class="card" id="tform" style="display:grid;gap:10px"><h2 style="font-size:24px">${L('Write 2 truths and 1 lie','寫下 2 個真話和 1 個謊言')}</h2><p style="margin:0;color:var(--mute)">${L('Then tap the one that is the lie.','然後點選哪一個是謊言。')}</p>
+    ${[0,1,2].map(i=>`<label style="display:grid;gap:4px"><span style="display:flex;justify-content:space-between;font-weight:800"><span>${i+1}</span><span><input type="radio" name="lie" value="${i}" ${d.lie===i?'checked':''} style="width:auto"> ${Li('This is the lie','這是謊言')}</span></span><textarea maxlength="120" rows="2" data-i="${i}" placeholder="${['I have been to 10 countries','I can play the guitar','I once met a famous singer'][i]}">${esc(d.s[i])}</textarea></label>`).join('')}
+    <p id="terr" style="color:var(--I);font-weight:700;margin:0"></p><button class="sun" type="submit" style="font-size:20px">${Li('Send','送出')}</button></form>`;
+    return;
+  }
+  if(v.phase==='final'||v.phase==='board'){st.innerHTML=`<div class="card wait"><div class="big">#${v.rank||'–'}</div><p><b>${v.score} pts</b> · ${v.score} 分</p><p>${L('Look at the main screen.','請看主畫面。')}</p></div>`;return;}
+  if(v.isAuthor){st.innerHTML=`<div class="card wait"><div class="big">${L("It's you!",'輪到你了！')}</div><p>${L('Keep a straight face while everyone guesses. You get 50 points for each person you fool.','大家猜的時候保持鎮定！每騙到一個人得 50 分。')}</p>${v.phase==='reveal'?`<p><b>+${v.gain||0}</b></p>`:''}</div>`;return;}
+  if(v.phase==='vote'&&v.mine==null){
+    st.innerHTML=`<div style="display:flex;justify-content:space-between;font-weight:800"><span>${esc(v.author)}</span><span data-pleft></span></div><h2 style="font-size:24px">${L('Which one is the lie?','哪一個是謊言？')}</h2>${v.s.map((s,i)=>`<button class="card" data-v="${i}" style="text-align:left;font-size:18px;display:flex;gap:12px;align-items:center;min-height:70px"><b style="flex:none;width:40px;height:40px;border-radius:50%;background:var(--O);color:#fff;display:grid;place-items:center">${i+1}</b>${esc(s)}</button>`).join('')}`;
+    playTick();return;
+  }
+  if(v.phase==='vote'){st.innerHTML=`<div class="card wait"><div class="big">${L('Vote sent','已投票')}</div><p>${L('Waiting for the others…','等待其他人…')}</p></div>`;return;}
+  const right=v.mine===v.lie;
+  st.innerHTML=`<div class="card wait" style="background:${right?'var(--sun)':'#fff'}"><div class="big">${v.mine==null?L("Time's up",'時間到'):right?L('You got it!','猜對了！'):L('Fooled!','被騙了！')}</div><p>${L('The lie was','謊言是')}: <b>${esc(v.s[v.lie])}</b></p><p><b>+${v.gain||0}</b> · ${v.score} pts</p></div>`;
+}
+let pEditing=false,tSel=null;
+function pTTT(st,v){
+  const g=v.g,me=v.me,ready=v.seats.X&&v.seats.O;
+  const act=!!(me&&ready&&!g.winner&&g.turn===me);
+  if(!act)tSel=null;
+  if(tSel!=null){const pc=tAt(g,tSel);if(!pc||pc.p!==me)tSel=null;}
+  const nm=r=>v.seats[r]?esc(v.seats[r].name):'';
+  let head;
+  if(g.winner)head=g.winner==='draw'?L('Draw','平手'):(me===g.winner?L('You win!','你贏了！'):L(`${nm(g.winner)} wins!`,`${nm(g.winner)} 獲勝！`));
+  else if(!ready)head=L('Waiting for 2 players','等待兩位玩家');
+  else if(me)head=act?L('Your turn','輪到你了'):L(`Waiting for ${nm(g.turn)}`,`等待 ${nm(g.turn)}`);
+  else head=L(`${nm(g.turn)}'s turn`,`輪到 ${nm(g.turn)}`);
+  const hint=act?(g.phase==='place'?L(`Tap a spot to place a piece (${3-g.placed[me]} left)`,`點空位放棋子（剩 ${3-g.placed[me]} 顆）`):L('Tap your piece, then a yellow spot','點你的棋子，再點黃色位置')):'';
+  const seatBtn=r=>{const s=v.seats[r],taken=s&&me!==r&&s.online;return `<button style="background:var(--${r==='X'?'I':'B'})" data-tsit="${r}" ${taken||me===r?'disabled':''}>${me===r?Li(`You are ${r}`,`你是 ${r}`):taken?esc(s.name):Li(`Play as ${r}`,`當 ${r}`)}</button>`;};
+  st.innerHTML=`<style>.tsvg{display:block;width:100%;height:auto}</style>
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font:900 20px 'Baloo 2';background:var(--${(g.winner&&g.winner!=='draw'?g.winner:g.turn)==='X'?'I':'B'})">${g.winner==='draw'?'=':g.winner||g.turn}</span><h2 style="font-size:24px">${head}</h2>${ready&&!g.winner?'<b data-pleft style="margin-left:auto"></b>':''}</div>
+  ${hint?`<p style="margin:0;color:var(--mute);font-weight:700">${hint}</p>`:''}
+  ${g.msg?`<p style="margin:0;color:var(--P);font-weight:700">${esc(g.msg)}</p>`:''}
+  ${tttSVG(g,{act,sel:tSel})}
+  <div class="ctl" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${seatBtn('X')}${seatBtn('O')}</div>
+  ${me?`<div class="ctl">${g.winner?`<button class="sun" data-tagain>${Li('Play again','再玩一次')}</button>`:''}<button class="ghost" data-tstand>${Li('Leave seat and watch','離開座位觀看')}</button></div>`:`<p style="margin:0;color:var(--mute);text-align:center">${L('You are watching. Take a free seat to play.','你正在觀看。有空位時可以加入。')}</p>`}
+  <p style="text-align:center;font-weight:800;margin:0">X ${g.scores.X} : ${g.scores.O} O</p>`;
+  playTick();
+}
+$('pstage').addEventListener('click',e=>{
+  const c=e.target.closest('.cell[data-n]');
+  if(c){const n=Number(c.dataset.n);marks.has(n)?marks.delete(n):marks.add(n);store.set('lg-m:'+marksKey,[...marks]);c.classList.toggle('mk');c.setAttribute('aria-pressed',marks.has(n));return;}
+  if(e.target.closest('#bingoBtn')){send({t:'b_claim'});e.target.closest('#bingoBtn').textContent='Checking… 檢查中';return;}
+  const a=e.target.closest('[data-a]');if(a&&V?.game==='quiz'){send({t:'q_ans',qi:V.qi,a:Number(a.dataset.a)});for(const b of $('pstage').querySelectorAll('[data-a]')){b.disabled=true;b.classList.add(b===a?'pick':'dim');}return;}
+  const ti=e.target.closest('[data-ti]');
+  if(ti&&V?.game==='ttt'){const g=V.g,i=Number(ti.dataset.ti),me=V.me;
+    if(g.phase==='place'){if(!tAt(g,i))send({t:'ttt_act',a:{type:'place',at:i}});return;}
+    const pc=tAt(g,i);
+    if(tSel!=null&&!pc&&tnb[tSel].includes(i)){send({t:'ttt_act',a:{type:'move',from:tSel,to:i}});tSel=null;return;}
+    tSel=pc&&pc.p===me&&tCan(g,i)&&tSel!==i?i:null;renderPlay();return;}
+  const ts=e.target.closest('[data-tsit]');if(ts){send({t:'ttt_sit',role:ts.dataset.tsit});return;}
+  if(e.target.closest('[data-tstand]')){send({t:'ttt_stand'});return;}
+  if(e.target.closest('[data-tagain]')){send({t:'ttt_again'});return;}
+  const vv=e.target.closest('[data-v]');if(vv&&V?.game==='ttl'){send({t:'ttl_vote',v:Number(vv.dataset.v)});for(const b of $('pstage').querySelectorAll('[data-v]')){b.disabled=true;b.style.opacity=b===vv?1:.4;}return;}
+  if(e.target.closest('[data-act="edit"]')){pEditing=true;renderPlay();}
+});
+$('pstage').addEventListener('input',e=>{const f=e.target.closest('#tform');if(!f)return;pDraft={s:[0,1,2].map(i=>f.querySelector(`[data-i="${i}"]`).value),lie:(f.querySelector('[name=lie]:checked')||{}).value!=null?Number(f.querySelector('[name=lie]:checked').value):null};store.set('lg-ttl-draft',pDraft);});
+$('pstage').addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target;
+  const s=[0,1,2].map(i=>f.querySelector(`[data-i="${i}"]`).value.trim());
+  const lr=f.querySelector('[name=lie]:checked');
+  if(s.some(x=>!x)){f.querySelector('#terr').textContent='Please fill in all 3 · 請填寫三項';return;}
+  if(!lr){f.querySelector('#terr').textContent='Tap which one is the lie · 請選擇哪個是謊言';return;}
+  send({t:'ttl_sub',s,lie:Number(lr.value)});pEditing=false;lastKey='';
+  f.querySelector('button[type=submit]').textContent='Sent ✓';
+});
+
+// ================= Home =================
+function setNet(id,t,cls){const el=$(id);el.textContent=t;el.className='net '+cls;}
+function homeErr(t){$('homeErr').hidden=false;$('homeErr').textContent=t;}
+$('goHost').onclick=()=>{if(!window.Peer)return homeErr('Online play could not load. Check the internet connection. · 無法連線');startHost();};
+$('joinForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const c=$('jcode').value.trim().toUpperCase().replace(/[^A-Z]/g,'');
+  if(c.length!==4)return homeErr('The code has 4 letters. · 代碼是 4 個英文字母');
+  const nm=clean($('jname').value)||'';
+  if(!nm)return homeErr('Please type your name. · 請輸入名字');
+  if(!window.Peer)return homeErr('Online play could not load. Check the internet connection. · 無法連線');
+  store.set('lg-name',nm);
+  history.replaceState(null,'',location.pathname+'?join='+c);
+  startPlay(c,nm);
+});
+$('jname').value=store.get('lg-name','')||'';
+const qj=new URLSearchParams(location.search).get('join');
+if(qj){$('jcode').value=qj.toUpperCase().slice(0,4);$('jname').focus();}
+}
+</script>
+</body>
+</html>
