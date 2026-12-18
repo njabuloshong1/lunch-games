@@ -48,4 +48,4 @@ What is the name of the FOX branch in Zhongli? // 福克斯美語在中壢的分
 What is the FOX all-English program for ages 3 to 6 called? // 福克斯美語 3 到 6 歲的全美語課程叫什麼？ | FOX Kids Club | Little FOX Playhouse | Baby FOX Academy | FOX Junior Camp | B
 Which parent-and-child music program does FOX offer for ages 0 to 3? // 福克斯美語為 0 到 3 歲提供哪個親子音樂課程？ | Kindermusik | Yamaha Music | Music Together | Gymboree Music | C
 At most, how many students are in one FOX class? // 福克斯美語一班最多有幾位學生？ | 8 | 12 | 20 | 25 | B
-FOX has a "zero 3C" classroom. What does that mean? // 福克斯美語的「零3C學習環境」是什麼意思？ | No screens or devices in class // 課堂上不使用3C產品 | No homework // 沒有作業 | No tests // 沒有考試 | No Chinese spoken // 不說中文 | A
+FOX has a "zero 3C" classroom. What does that mean? // 福克斯美語的「零3C學習環境」是什麼意思？ | No cellphones or iPads in class // 課堂上不使用手機和平板 | No homework // 沒有作業 | No tests // 沒有考試 | No Chinese spoken // 不說中文 | A
