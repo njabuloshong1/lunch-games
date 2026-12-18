@@ -54,6 +54,8 @@ input,textarea{width:100%;border:2px solid var(--line);border-radius:14px;paddin
       <div class="card"><i style="background:var(--B)">B</i><span><b>Number bingo</b> <small class="zh">數字賓果</small><br><span style="color:var(--mute)">Everyone gets a card. The TV calls the balls.</span></span></div>
       <div class="card"><i style="background:var(--teal)">?</i><span><b>Live quiz</b> <small class="zh">即時問答</small><br><span style="color:var(--mute)">Answer on your phone. Faster answers score more.</span></span></div>
       <div class="card"><i style="background:var(--O)">2+1</i><span><b>Two truths and a lie</b> <small class="zh">兩真一假</small><br><span style="color:var(--mute)">Guess which fact about a colleague is made up.</span></span></div>
+      <div class="card"><i style="background:var(--B)">✊</i><span><b>Team rock paper scissors</b> <small class="zh">團隊剪刀石頭布</small><br><span style="color:var(--mute)">Your team plays whatever most of you pick.</span></span></div>
+      <div class="card"><i style="background:var(--O)">★</i><span><b>Lucky draw</b> <small class="zh">幸運抽獎</small><br><span style="color:var(--mute)">Everyone who joins is on the prize wheel.</span></span></div>
       <div class="card"><i style="background:var(--I)">X</i><span><b>Star tic-tac-toe</b> <small class="zh">井字棋</small><br><span style="color:var(--mute)">Two people play on their phones, everyone watches.</span></span></div>
     </div>
   </div>
@@ -112,6 +114,8 @@ input,textarea{width:100%;border:2px solid var(--line);border-radius:14px;paddin
       <button data-game="quiz">Quiz <small class="zh">問答</small></button>
       <button data-game="ttl">Two truths <small class="zh">兩真一假</small></button>
       <button data-game="ttt">Tic-tac-toe <small class="zh">井字棋</small></button>
+      <button data-game="rps">Rock paper scissors <small class="zh">剪刀石頭布</small></button>
+      <button data-game="draw">Lucky draw <small class="zh">幸運抽獎</small></button>
     </div>
     <div class="chip"><div class="qr" id="qrSmall"></div><div><b id="codeSmall">····</b><span id="countSmall">0 players · 0 人</span><br><span class="net" id="hostNet">Connecting…</span></div></div>
   </div>
@@ -340,6 +344,107 @@ function tttSVG(g,o={}){
   return h+'</svg>';
 }
 
+// --- team rock paper scissors
+const RTEAMS=[{n:'Red team',z:'紅隊',c:'#e5383b'},{n:'Blue team',z:'藍隊',c:'#2f6fe4'},{n:'Green team',z:'綠隊',c:'#2a9d5c'},{n:'Yellow team',z:'黃隊',c:'#f29e00'}];
+const RMOVES={R:{e:'✊',n:'Rock',z:'石頭'},P:{e:'✋',n:'Paper',z:'布'},S:{e:'✌️',n:'Scissors',z:'剪刀'}};
+const RBEATS={R:'S',P:'R',S:'P'};
+const RLIM=15000,RROUNDS=5;
+function freshRPS(prev){return{teams:prev?.teams||2,assign:prev?.assign||{},round:0,phase:'setup',picks:{},deadline:0,last:null,points:Array(4).fill(0),history:[]};}
+S.rps=freshRPS();
+function rpsTeamOf(cid){const R=S.rps;if(R.assign[cid]==null||R.assign[cid]>=R.teams){const cnt=Array(R.teams).fill(0);for(const [k,t] of Object.entries(R.assign))if(players.get(k)?.online&&t<R.teams)cnt[t]++;R.assign[cid]=cnt.indexOf(Math.min(...cnt));}return R.assign[cid];}
+function rpsShuffle(){const R=S.rps;const on=[...players.entries()].filter(([k,p])=>p.online).map(([k])=>k);shuffle(on);R.assign={};on.forEach((c,i)=>R.assign[c]=i%R.teams);}
+function rpsMembers(t){return [...players.entries()].filter(([k,p])=>p.online&&rpsTeamOf(k)===t).map(([k])=>k);}
+function rpsTally(t){const c={R:0,P:0,S:0};for(const k of rpsMembers(t)){const m=S.rps.picks[k];if(m)c[m]++;}return c;}
+function rpsStart(){const R=S.rps;R.round++;R.phase='pick';R.picks={};R.deadline=Date.now()+RLIM;changed();}
+function rpsReveal(){
+  const R=S.rps;if(R.phase!=='pick')return;
+  const moves=[],counts=[],tie=[];
+  for(let t=0;t<R.teams;t++){const c=rpsTally(t);counts.push(c);const mx=Math.max(c.R,c.P,c.S);const top=['R','P','S'].filter(m=>c[m]===mx);tie.push(top.length>1);moves.push(top[rnd(top.length)]);}
+  const pts=Array(R.teams).fill(0);
+  for(let a=0;a<R.teams;a++)for(let b=0;b<R.teams;b++)if(a!==b&&RBEATS[moves[a]]===moves[b])pts[a]++;
+  const best=Math.max(...pts);const winners=best>0?pts.map((p,i)=>p===best?i:-1).filter(i=>i>=0):[];
+  winners.forEach(i=>R.points[i]++);
+  R.last={moves,counts,tie,winners};R.history.push(R.last);
+  R.phase=R.round>=RROUNDS?'final':'reveal';changed();
+}
+function rpsChampions(){const R=S.rps;const p=R.points.slice(0,R.teams);const mx=Math.max(...p);return p.map((v,i)=>v===mx?i:-1).filter(i=>i>=0);}
+function hRPS(){
+  const R=S.rps;
+  const style=`<style>.rg{max-width:1240px;margin:auto;width:100%;display:grid;gap:18px;align-content:start}.rcols{display:grid;grid-template-columns:repeat(${R.teams},minmax(0,1fr));gap:14px}.rcol{border-radius:22px;padding:16px;color:#fff}.rcol h3{font-size:26px;display:flex;align-items:center;gap:10px}.rcol h3 b{margin-left:auto;font:900 40px "Baloo 2"}.rcol .nm{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rcol .nm span{background:rgba(255,255,255,.22);border-radius:999px;padding:4px 10px;font-weight:800;font-size:15px}.rmove{font-size:clamp(60px,9vw,120px);line-height:1;text-align:center;margin:8px 0}.rcount{text-align:center;font-weight:800;opacity:.95}.rwin{outline:6px solid var(--sun);outline-offset:-6px}.rlose{opacity:.55}@keyframes rpop{0%{transform:scale(.2) rotate(-30deg)}70%{transform:scale(1.15)}100%{transform:scale(1)}}.rmove{animation:rpop .6s cubic-bezier(.3,1.6,.5,1)}.timer{height:12px;background:var(--soft);border-radius:9px;overflow:hidden}.timer i{display:block;height:100%;background:var(--P);width:100%}@media(max-width:800px){.rcols{grid-template-columns:minmax(0,1fr)}}</style>`;
+  const col=(t,inner)=>{const T=RTEAMS[t];const won=R.last&&R.last.winners.includes(t)&&R.phase!=='setup'&&R.phase!=='pick';const lost=R.last&&R.last.winners.length&&!R.last.winners.includes(t)&&(R.phase==='reveal'||R.phase==='final');return `<div class="rcol ${won?'rwin':''} ${lost?'rlose':''}" style="background:${T.c}"><h3>${T.n} <small class="zh">${T.z}</small><b>${R.points[t]}</b></h3>${inner}</div>`;};
+  const head=`<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><h2 class="big" style="font-size:clamp(32px,4.5vw,56px)">${L('Team rock paper scissors','團隊剪刀石頭布')}</h2>${R.round?`<b style="font-size:22px;margin-left:auto">${Li('Round','第')} ${R.round} / ${RROUNDS}</b>`:''}</div>`;
+  if(R.phase==='setup'){
+    return style+`<div class="rg">${head}<p class="lead2" style="margin:0">${L('Each round, everyone on a team secretly picks on their phone. The team plays whatever most of the team picked. Best of 5 rounds.','每一回合，每位隊員在手機上偷偷選擇，全隊出拳以多數決定。共 5 回合。')}</p>
+    <div class="ctl"><span style="font-weight:800;align-self:center">${Li('Teams','隊伍數')}:</span>${[2,3,4].map(n=>`<button class="${R.teams===n?'sun':'ghost'}" data-act="rteams" data-n="${n}">${n}</button>`).join('')}<button class="ghost" data-act="rshuffle">${Li('Shuffle teams','重新分隊')}</button><button class="sun" data-act="rstart" style="font-size:22px;margin-left:auto">${Li('Start round 1','開始第 1 回合')}</button></div>
+    <div class="rcols">${Array.from({length:R.teams},(_,t)=>col(t,`<div class="nm">${rpsMembers(t).map(k=>`<span>${esc(players.get(k)?.name)}</span>`).join('')||'<span>—</span>'}</div><p style="margin:8px 0 0;font-weight:800">${rpsMembers(t).length} ${Li('players','人')}</p>`)).join('')}</div></div>`;
+  }
+  if(R.phase==='pick'){
+    return style+`<div class="rg">${head}<div class="timer"><i data-bar="rps"></i></div><p class="lead2" style="margin:0">${L('Pick on your phone now! Talk to your team…','現在在手機上選擇！和隊友討論…')} <b data-left="rps" style="font-size:1.4em"></b></p>
+    <div class="rcols">${Array.from({length:R.teams},(_,t)=>{const m=rpsMembers(t);const v=m.filter(k=>S.rps.picks[k]).length;return col(t,`<div class="rmove" style="animation:none">❔</div><div class="rcount">${v} / ${m.length} ${Li('voted','已選')}</div>`);}).join('')}</div>
+    <div class="ctl"><button class="sun" data-act="rreveal" style="font-size:22px">${Li('Reveal now','立即揭曉')}</button></div></div>`;
+  }
+  const last=R.last;
+  const champs=rpsChampions();
+  return style+`<div class="rg">${head}
+  ${R.phase==='final'?`<h2 style="font-size:clamp(30px,4vw,50px);text-align:center">${champs.length===1?`🏆 ${RTEAMS[champs[0]].n} ${L('wins the game!','獲得最後勝利！')}`:L("It's a tie!",'平手！')}</h2>`:`<h2 style="font-size:30px;text-align:center">${last.winners.length?last.winners.map(t=>RTEAMS[t].n).join(' & ')+' '+(last.winners.length>1?L('win this round!','贏得這回合！'):L('wins this round!','贏得這回合！')):L('No winner this round','本回合平手')}</h2>`}
+  <div class="rcols">${Array.from({length:R.teams},(_,t)=>{const m=last.moves[t],c=last.counts[t];return col(t,`<div class="rmove">${RMOVES[m].e}</div><div class="rcount" style="font-size:22px">${RMOVES[m].n} ${RMOVES[m].z}${last.tie[t]?`<br><small style="font-size:15px">${'Team tie, picked randomly · 平票，隨機決定'}</small>`:''}</div><div class="rcount">✊ ${c.R} · ✋ ${c.P} · ✌️ ${c.S}</div>`);}).join('')}</div>
+  <div class="ctl">${R.phase==='reveal'?`<button class="sun" data-act="rstart" style="font-size:22px">${Li('Next round','下一回合')} (${R.round+1}/${RROUNDS})</button>`:`<button class="sun" data-act="rnew" style="font-size:22px">${Li('Play again','再玩一次')}</button><button class="ghost" data-act="rnewshuffle">${Li('New teams and play again','重新分隊再玩')}</button>`}</div></div>`;
+}
+
+// --- lucky draw wheel
+const WCOL=['#e5383b','#2f6fe4','#f29e00','#2a9d5c','#7a6ff0','#13978a','#ff7a59','#3a86ff'];
+function freshDraw(){return{manual:store.get('lg-draw-names',''),prizes:store.get('lg-draw-prizes',''),remove:true,winners:[],rot:0,spinning:false,pool:null,last:null};}
+S.draw=freshDraw();
+const dLines=t=>String(t||'').split(/\r?\n/).map(x=>clean(x,30)).filter(Boolean);
+function drawPool(){
+  const D=S.draw,out=[],seen=new Set();
+  for(const [cid,p] of players)if(p.online&&!seen.has('c'+cid)){seen.add('c'+cid);out.push({key:'c'+cid,cid,name:p.name});}
+  for(const n of dLines(D.manual)){const k='m'+n;if(!seen.has(k)){seen.add(k);out.push({key:k,cid:null,name:n});}}
+  return D.remove?out.filter(x=>!D.winners.some(w=>w.key===x.key)):out;
+}
+function nextPrize(){const p=dLines(S.draw.prizes);return p[S.draw.winners.length]||'';}
+function wheelSVG(pool){
+  const n=pool.length;if(!n)return `<svg viewBox="0 0 600 600" class="wheel" id="wheel"><circle cx="300" cy="300" r="290" fill="var(--soft)" stroke="var(--line)" stroke-width="6"/><text x="300" y="310" text-anchor="middle" font-size="28" font-weight="800" fill="var(--mute)">Waiting for names…</text></svg>`;
+  const seg=360/n,fs=n>36?0:Math.max(12,Math.min(30,420/n+6));
+  let h='';
+  pool.forEach((x,i)=>{
+    const a0=(i*seg-90)*Math.PI/180,a1=((i+1)*seg-90)*Math.PI/180,large=seg>180?1:0;
+    const p=n===1?`<circle cx="300" cy="300" r="290"`:`<path d="M300,300 L${300+290*Math.cos(a0)},${300+290*Math.sin(a0)} A290,290 0 ${large} 1 ${300+290*Math.cos(a1)},${300+290*Math.sin(a1)} Z"`;
+    h+=`${p} fill="${WCOL[i%WCOL.length]}" stroke="#fff" stroke-width="2"/>`;
+    if(fs){const mid=(i+.5)*seg,left=mid>180;h+=`<text transform="rotate(${left?mid+90:mid-90} 300 300)" x="${left?35:565}" y="300" dy=".35em" text-anchor="${left?'start':'end'}" font-size="${fs}" font-weight="800" fill="#fff">${esc(x.name.length>14?x.name.slice(0,13)+'…':x.name)}</text>`;}
+  });
+  return `<svg viewBox="0 0 600 600" class="wheel" id="wheel" style="transform:rotate(${S.draw.rot}deg)">${h}<circle cx="300" cy="300" r="46" fill="#fff" stroke="var(--line)" stroke-width="6"/></svg>`;
+}
+let actx=null;
+function tick(f=880){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.05);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.06);}catch(e){}}
+function spin(){
+  const D=S.draw;if(D.spinning)return;
+  const pool=drawPool();if(!pool.length)return;
+  const i=rnd(pool.length),seg=360/pool.length,center=(i+.5)*seg+(Math.random()-.5)*seg*.6;
+  const base=D.rot-(D.rot%360);const target=base+360*7+(360-center);
+  D.show=null;D.pool=pool;renderHost();D.spinning=true;D.last=null;broadcast();
+  const w=$('wheel');let lastSlice=-1,stop=false;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.transition='transform 6s cubic-bezier(.12,.75,.15,1)';w.style.transform=`rotate(${target}deg)`;}));
+  const watch=()=>{if(stop)return;const m=getComputedStyle(w).transform;if(m&&m!=='none'){const [a,b]=m.slice(7,-1).split(',').map(Number);const ang=((Math.atan2(b,a)*180/Math.PI)+360)%360;const s=Math.floor(((360-ang)%360)/seg);if(s!==lastSlice){lastSlice=s;tick(700+rnd(300));}}requestAnimationFrame(watch);};watch();
+  setTimeout(()=>{stop=true;const win=pool[i];D.rot=target;D.spinning=false;D.pool=null;D.show=pool;const prize=nextPrize();D.last={...win,prize};D.winners.push({key:win.key,cid:win.cid,name:win.name,prize});
+    toast(`${prize?`<p style="font-weight:800;color:var(--mute);margin:0">${esc(prize)}</p>`:''}<div class="big" style="color:var(--P)">${esc(win.name)}</div><p>${L('is the winner!','是幸運得主！')}</p>`,7000);say((prize?prize+'. ':'')+'The winner is '+win.name);changed();},6200);
+}
+function hDraw(){
+  const D=S.draw,next=drawPool(),pool=D.pool||D.show||next,np=nextPrize();
+  return `<style>.dg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;max-width:1240px;margin:auto;width:100%;align-items:start}.wbox{position:relative;width:min(100%,calc(100vh - 250px));margin:auto}.wheel{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 30px rgba(31,33,48,.25))}.ptr{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:0;height:0;border-left:26px solid transparent;border-right:26px solid transparent;border-top:52px solid var(--ink);z-index:2;filter:drop-shadow(0 4px 4px rgba(0,0,0,.3))}.dside{display:grid;gap:14px}.dside textarea{min-height:90px}.wl{display:grid;gap:6px}.wl div{display:flex;gap:10px;background:var(--soft);border-radius:12px;padding:8px 12px;font-weight:800}.wl em{font-style:normal;color:var(--mute);margin-left:auto}@media(max-width:900px){.dg{grid-template-columns:minmax(0,1fr)}}</style>
+  <div class="dg"><div class="wbox"><div class="ptr"></div>${wheelSVG(pool)}</div>
+  <div class="dside"><h2 class="big" style="font-size:clamp(32px,4vw,52px)">${L('Lucky draw','幸運抽獎')}</h2>
+  <p style="margin:0;font-weight:800;font-size:20px">${next.length} ${Li('names on the wheel','個名字在轉盤上')}</p>
+  ${np?`<p style="margin:0;font-size:20px">${Li('Next prize','下一個獎品')}: <b>${esc(np)}</b></p>`:''}
+  <div class="ctl"><button class="sun" data-act="dspin" style="font-size:26px;padding:16px 36px" ${next.length&&!D.spinning?'':'disabled'}>${Li('Spin!','轉！')}</button><button class="ghost" data-act="dremove">${D.remove?Li('Winners leave the wheel','得獎者移出轉盤'):Li('Winners stay on the wheel','得獎者留在轉盤')}</button></div>
+  ${D.winners.length?`<div><b>${Li('Winners','得獎者')}</b><div class="wl">${D.winners.map((w,i)=>`<div>${i+1}. ${esc(w.name)}${w.prize?`<em>${esc(w.prize)}</em>`:''}</div>`).join('')}</div><div class="ctl" style="margin-top:8px"><button class="ghost" data-act="dclear">${Li('Clear winners','清除得獎名單')}</button></div></div>`:''}
+  <details class="card"><summary style="cursor:pointer;font-weight:800">${Li('Add names and prizes','新增名字和獎品')}</summary>
+  <p style="margin:10px 0 4px;font-weight:700">${Li('Extra names (one per line), for people without a phone','額外名字（每行一個）')}</p><textarea id="drawNames">${esc(D.manual)}</textarea>
+  <p style="margin:10px 0 4px;font-weight:700">${Li('Prizes in order (one per line, optional)','獎品順序（每行一個，可不填）')}</p><textarea id="drawPrizes" placeholder="3rd prize: Starbucks card&#10;2nd prize: Headphones&#10;1st prize: iPad">${esc(D.prizes)}</textarea>
+  <p style="margin:6px 0 0;color:var(--mute);font-size:14px">${L('Everyone who joins with their phone is on the wheel automatically.','用手機加入的人會自動加到轉盤上。')}</p></details>
+  </div></div>`;
+}
+
 // ================= Host networking =================
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:4},()=>A[rnd(A.length)]).join('');}
 function joinLink(){const base=location.protocol.startsWith('http')&&!/^(localhost|127\.)/.test(location.hostname)?location.origin+location.pathname:PUBLIC_URL;return base+'?join='+code+(bIdx%BROKERS.length?'&b='+(bIdx%BROKERS.length):'')+(MQ_OVERRIDE?'&mq='+encodeURIComponent(MQ_OVERRIDE):'');}
@@ -394,6 +499,8 @@ function onMsg(d){
     const role=['X','O'].find(r=>S.ttt.seats[r]===cid);
     if(role&&S.ttt.seats.X&&S.ttt.seats.O&&tApply(S.ttt.g,role,d.a)){if(S.ttt.g.winner&&S.ttt.g.winner!=='draw')toast(`<div class="big">${esc(players.get(cid)?.name)}</div><p>${L('wins tic-tac-toe!','贏得井字棋！')}</p>`,3500);}
     changed();
+  }else if(d.t==='rps_pick'&&S.game==='rps'){
+    if(S.rps.phase==='pick'&&RMOVES[d.m]){S.rps.picks[cid]=d.m;const all=[...players.entries()].filter(([k,p])=>p.online).every(([k])=>S.rps.picks[k]);if(all)rpsReveal();else changed();}
   }else if(d.t==='ttt_again'&&S.game==='ttt'){
     if(['X','O'].some(r=>S.ttt.seats[r]===cid)&&S.ttt.g.winner){S.ttt.g=tFresh(S.ttt.g);}changed();
   }else if(d.t==='ttl_vote'&&S.game==='ttl'){
@@ -421,6 +528,14 @@ function viewFor(cid){
     Object.assign(v,{phase:T.phase,submitted:!!T.subs[cid],played:T.done.includes(cid),mySub:T.subs[cid]||null,score:T.scores[cid]||0,rank:rankOf(T.scores,cid)});
     if(sub&&(T.phase==='vote'||T.phase==='reveal'))Object.assign(v,{author:players.get(T.cur)?.name,isAuthor:T.cur===cid,s:sub.s,left:T.deadline-Date.now(),mine:T.votes[cid]??null});
     if(T.phase==='reveal')Object.assign(v,{lie:sub.lie,gain:T.gain[cid]??null});
+  }else if(S.game==='draw'){
+    const D=S.draw,mine=D.winners.filter(w=>w.cid===cid);
+    Object.assign(v,{spinning:D.spinning,last:D.last?{name:D.last.name,prize:D.last.prize,me:D.last.cid===cid}:null,won:mine.map(w=>w.prize||'✓'),inPool:(D.pool||drawPool()).some(x=>x.cid===cid),wn:D.winners.length});
+  }else if(S.game==='rps'){
+    const R=S.rps,t=rpsTeamOf(cid);
+    Object.assign(v,{phase:R.phase,round:R.round,team:t,mates:rpsMembers(t).map(k=>players.get(k)?.name),points:R.points.slice(0,R.teams),mine:R.picks[cid]||null});
+    if(R.phase==='pick')Object.assign(v,{tally:rpsTally(t),left:R.deadline-Date.now()});
+    if(R.phase==='reveal'||R.phase==='final')Object.assign(v,{result:R.last,champs:R.phase==='final'?rpsChampions():[]});
   }else if(S.game==='ttt'){
     const t=S.ttt;
     Object.assign(v,{g:{...t.g,left:t.g.deadline-Date.now()},left:t.g.deadline-Date.now(),seats:{X:t.seats.X?{name:players.get(t.seats.X)?.name,online:!!players.get(t.seats.X)?.online}:null,O:t.seats.O?{name:players.get(t.seats.O)?.name,online:!!players.get(t.seats.O)?.online}:null},me:['X','O'].find(r=>t.seats[r]===cid)||null});
@@ -442,7 +557,8 @@ function renderHost(){
   for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.game===S.game);
   const st=$('stage');
   if(document.activeElement&&document.activeElement.id==='qtext'&&S.game==='quiz'&&S.quiz.phase==='idle')return;
-  st.innerHTML=({lobby:hLobby,bingo:hBingo,quiz:hQuiz,ttl:hTTL,ttt:hTTT})[S.game]();
+  if(S.game==='draw'&&(S.draw.spinning||['drawNames','drawPrizes'].includes(document.activeElement?.id)))return;
+  st.innerHTML=({lobby:hLobby,bingo:hBingo,quiz:hQuiz,ttl:hTTL,ttt:hTTT,rps:hRPS,draw:hDraw})[S.game]();
   hostTick();
 }
 function hLobby(){
@@ -569,13 +685,15 @@ function hostTick(){
   const now=Date.now();
   if(S.game==='bingo'){const B=S.bingo;if(B.auto&&now>=B.nextAt)callBall();const el=document.querySelector('[data-left="bingo"]');if(el)el.textContent=B.auto?`Next ball in ${Math.max(0,Math.ceil((B.nextAt-now)/1000))}s · 下一球`:'';}
   if(S.game==='quiz'&&S.quiz.phase==='q'){const Q=S.quiz;if(now>=Q.deadline)quizReveal();setLeft('quiz',Q.deadline,QLIMIT);}
+  if(S.game==='rps'&&S.rps.phase==='pick'){if(now>=S.rps.deadline)rpsReveal();setLeft('rps',S.rps.deadline,RLIM);}
   if(S.game==='ttt'){const t=S.ttt;if(t.seats.X&&t.seats.O){if(tTimeout(t.g))changed();setLeft('ttt',t.g.deadline,TLIM);}else t.g.deadline=now+TLIM;}
   if(S.game==='ttl'&&S.ttl.phase==='vote'){const T=S.ttl;if(now>=T.deadline)ttlReveal();setLeft('ttl',T.deadline,VLIMIT);}
 }
 function setLeft(k,dl,lim){const left=Math.max(0,dl-Date.now());const a=document.querySelector(`[data-left="${k}"]`);if(a)a.textContent=Math.ceil(left/1000);const b=document.querySelector(`[data-bar="${k}"]`);if(b)b.style.width=(left/lim*100)+'%';}
 setInterval(()=>{hostTick();if(mode==='play')playTick();},250);
 
-$('stage').addEventListener('input',e=>{if(e.target.id==='qtext')qEdit.text=e.target.value;});
+$('stage').addEventListener('input',e=>{if(e.target.id==='qtext')qEdit.text=e.target.value;if(e.target.id==='drawNames'){S.draw.manual=e.target.value;S.draw.show=null;store.set('lg-draw-names',e.target.value);}if(e.target.id==='drawPrizes'){S.draw.prizes=e.target.value;store.set('lg-draw-prizes',e.target.value);}});
+$('stage').addEventListener('focusout',e=>{if(['drawNames','drawPrizes'].includes(e.target.id))setTimeout(()=>{changed();},0);});
 let qEdit={open:false,text:'',msg:''};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.game=b.dataset.game;changed();});
 $('stage').addEventListener('change',e=>{if(e.target.dataset.act==='every'){S.bingo.every=Number(e.target.value);S.bingo.nextAt=Date.now()+S.bingo.every*1000;changed();}});
@@ -607,6 +725,15 @@ $('stage').addEventListener('click',e=>{
     case'tpick':{const on=[...players.entries()].filter(([k,p])=>p.online).map(([k])=>k);shuffle(on);if(on.length>=2){S.ttt.seats={X:on[0],O:on[1]};S.ttt.g=tFresh(S.ttt.g);}changed();break;}
     case'tfree':S.ttt.seats={X:null,O:null};changed();break;
     case'tagain':S.ttt.g=tFresh(S.ttt.g);changed();break;
+    case'dspin':spin();break;
+    case'dremove':S.draw.remove=!S.draw.remove;changed();break;
+    case'dclear':S.draw.winners=[];S.draw.last=null;S.draw.show=null;changed();break;
+    case'rteams':S.rps.teams=Number(b.dataset.n);rpsShuffle();changed();break;
+    case'rshuffle':rpsShuffle();changed();break;
+    case'rstart':rpsStart();break;
+    case'rreveal':rpsReveal();break;
+    case'rnew':{const a=S.rps.assign,n=S.rps.teams;S.rps=freshRPS({teams:n,assign:a});changed();break;}
+    case'rnewshuffle':{const n=S.rps.teams;S.rps=freshRPS({teams:n});rpsShuffle();changed();break;}
   }
 });
 
@@ -640,7 +767,7 @@ function onView(d){
   // Keep typing in the two-truths form: skip redraw if only counts changed
   lastKey=JSON.stringify([d.game,d.phase,d.qi,d.submitted,d.played,d.author,d.mine,d.correct,d.lie,d.called&&d.called.length,d.claim,d.place,d.round,d.score,d.rank,d.gain]);
   if(d.game==='ttl'&&d.phase==='collect'&&!d.submitted&&prevKey===lastKey&&$('pstage').querySelector('form'))return;
-  if(prevKey===lastKey&&d.game!=='bingo'&&d.game!=='ttt')return;
+  if(prevKey===lastKey&&!['bingo','ttt','rps','draw'].includes(d.game))return;
   renderPlay();
 }
 function playTick(){
@@ -656,6 +783,12 @@ function renderPlay(){
   if(v.game==='quiz')return pQuiz(st,v);
   if(v.game==='ttl')return pTTL(st,v);
   if(v.game==='ttt')return pTTT(st,v);
+  if(v.game==='rps')return pRPS(st,v);
+  if(v.game==='draw'){
+    if(v.spinning){st.innerHTML=`<div class="card wait"><div class="big">${L('Spinning…','轉動中…')}</div><p>${v.inPool?L('Fingers crossed! Your name is on the wheel.','祝你好運！你的名字在轉盤上。'):L('Watch the main screen!','請看主畫面！')}</p></div>`;return;}
+    if(v.last&&v.last.me){try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}st.innerHTML=`<div class="card wait" style="background:var(--sun)"><div class="big">${L('You won! 🎉','你中獎了！🎉')}</div>${v.last.prize?`<p style="font-size:22px"><b>${esc(v.last.prize)}</b></p>`:''}<p>${L('Go to the host to collect your prize.','請到主持人那裡領獎。')}</p></div>`;return;}
+    st.innerHTML=`<div class="card wait"><div class="big">${L('Lucky draw','幸運抽獎')}</div>${v.last?`<p>${L('Winner','得獎者')}: <b>${esc(v.last.name)}</b>${v.last.prize?' · '+esc(v.last.prize):''}</p>`:''}<p>${v.inPool?L('Your name is on the wheel. Good luck!','你的名字在轉盤上，祝好運！'):(v.won.length?L('You already won. Congratulations!','你已經中獎了，恭喜！'):L('Watch the main screen.','請看主畫面。'))}</p></div>`;return;
+  }
 }
 function pBingo(st,v){
   const last=v.called[v.called.length-1];
@@ -720,6 +853,25 @@ function pTTL(st,v){
   const right=v.mine===v.lie;
   st.innerHTML=`<div class="card wait" style="background:${right?'var(--sun)':'#fff'}"><div class="big">${v.mine==null?L("Time's up",'時間到'):right?L('You got it!','猜對了！'):L('Fooled!','被騙了！')}</div><p>${L('The lie was','謊言是')}: <b>${esc(v.s[v.lie])}</b></p><p><b>+${v.gain||0}</b> · ${v.score} pts</p></div>`;
 }
+function pRPS(st,v){
+  const T=RTEAMS[v.team],tz=v.tally||{R:0,P:0,S:0};
+  const bg=`background:${T.c};color:#fff`;
+  const banner=`<div class="card" style="${bg};border:0;text-align:center"><div style="font:900 34px/1.1 'Baloo 2','Noto Sans TC'">${L("You're on "+T.n,'你是'+T.z)}</div><p style="margin:8px 0 0;font-weight:700">${(v.mates||[]).map(esc).join(' · ')}</p></div>`;
+  if(v.phase==='setup'){st.innerHTML=banner+`<div class="card wait"><p>${L('Find your teammates! The game starts on the main screen soon.','找到你的隊友！遊戲即將在主畫面開始。')}</p></div>`;return;}
+  if(v.phase==='pick'){
+    st.innerHTML=banner+`<div style="display:flex;justify-content:space-between;font-weight:800"><span>${Li('Round','第')} ${v.round} / ${RROUNDS}</span><span data-pleft></span></div>
+    <h2 style="font-size:24px;text-align:center">${v.mine?L('You picked '+RMOVES[v.mine].n+'. You can still change.','你選了'+RMOVES[v.mine].z+'，還可以更改。'):L('Pick for your team!','為你的隊伍出拳！')}</h2>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${['R','P','S'].map(m=>`<button data-rps="${m}" style="min-height:120px;border-radius:22px;font-size:54px;line-height:1;background:${v.mine===m?T.c:'#fff'};color:${v.mine===m?'#fff':'var(--ink)'};border:3px solid ${T.c};box-shadow:none;display:grid;gap:6px;place-items:center">${RMOVES[m].e}<span style="font-size:15px;font-weight:800">${RMOVES[m].n}<br>${RMOVES[m].z}</span></button>`).join('')}</div>
+    <div class="card" style="text-align:center"><b>${L('Your team so far','你的隊伍目前')}</b><div style="font:800 24px 'Baloo 2';margin-top:6px">✊ ${tz.R} · ✋ ${tz.P} · ✌️ ${tz.S}</div></div>`;
+    playTick();return;
+  }
+  const res=v.result;
+  const won=res&&res.winners.includes(v.team),none=res&&!res.winners.length;
+  st.innerHTML=banner+`<div class="card wait" style="${won?'background:var(--sun)':''}"><div class="big">${v.phase==='final'?(v.champs.includes(v.team)?(v.champs.length>1?L('Tied for first!','並列第一！'):L('Your team wins! 🏆','你的隊伍獲勝！🏆')):L('Good game!','打得好！')):(won?L('Round won!','贏了這回合！'):none?L('No winner','平手'):L('Round lost','輸了這回合'))}</div>
+  ${res?`<p style="font-size:22px">${res.moves.map((m,i)=>`<span style="color:${RTEAMS[i].c};font-weight:900">${RMOVES[m].e}</span>`).join(' vs ')}</p>`:''}
+  <p><b>${(v.points||[]).map((p,i)=>`${RTEAMS[i].z} ${p}`).join(' · ')}</b></p></div>`;
+}
+
 let pEditing=false,tSel=null;
 function pTTT(st,v){
   const g=v.g,me=v.me,ready=v.seats.X&&v.seats.O;
@@ -749,6 +901,7 @@ $('pstage').addEventListener('click',e=>{
   if(c){const n=Number(c.dataset.n);marks.has(n)?marks.delete(n):marks.add(n);store.set('lg-m:'+marksKey,[...marks]);c.classList.toggle('mk');c.setAttribute('aria-pressed',marks.has(n));return;}
   if(e.target.closest('#bingoBtn')){send({t:'b_claim'});e.target.closest('#bingoBtn').textContent='Checking… 檢查中';return;}
   const a=e.target.closest('[data-a]');if(a&&V?.game==='quiz'){send({t:'q_ans',qi:V.qi,a:Number(a.dataset.a)});for(const b of $('pstage').querySelectorAll('[data-a]')){b.disabled=true;b.classList.add(b===a?'pick':'dim');}return;}
+  const rb=e.target.closest('[data-rps]');if(rb&&V?.game==='rps'){send({t:'rps_pick',m:rb.dataset.rps});V.mine=rb.dataset.rps;renderPlay();return;}
   const ti=e.target.closest('[data-ti]');
   if(ti&&V?.game==='ttt'){const g=V.g,i=Number(ti.dataset.ti),me=V.me;
     if(g.phase==='place'){if(!tAt(g,i))send({t:'ttt_act',a:{type:'place',at:i}});return;}

@@ -13,6 +13,8 @@ Games:
 - **Live quiz 即時問答**: questions on the main screen, answers on phones, faster correct answers score more. Comes with sample questions; you can paste your own (`Question | A | B | C | D | correct letter`).
 - **Two truths and a lie 兩真一假**: everyone writes 3 facts about themselves and the group guesses the lie.
 - **Star tic-tac-toe 井字棋**: two people play on their phones and everyone else watches. Standalone version: https://github.com/njabuloshong1/Rectangular-tic-tac-toe-game
+- **Team rock paper scissors 團隊剪刀石頭布**: players are split into 2 to 4 color teams. Each round everyone picks on their phone and the team plays the majority move. Best of 5 rounds.
+- **Lucky draw 幸運抽獎**: everyone who joins is on the prize wheel automatically. You can add extra names and a list of prizes, and winners can leave the wheel after they win.
 
 Online play uses WebRTC through the free PeerJS server. Keep the main screen open during the games.
 
