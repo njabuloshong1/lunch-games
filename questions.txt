@@ -36,3 +36,15 @@ Which festival is famous for mooncakes? // 哪個節日以吃月餅聞名？ | D
 Which festival has dragon boat races? // 哪個節日有划龍舟比賽？ | Mid-Autumn Festival // 中秋節 | Dragon Boat Festival // 端午節 | Lantern Festival // 元宵節 | Qingming Festival // 清明節 | B
 Which building in Taipei has 101 floors above ground? // 台北哪一棟大樓地上有 101 層？ | Taipei 101 // 台北 101 | Shin Kong Life Tower // 新光摩天大樓 | Taipei Nan Shan Plaza // 台北南山廣場 | Grand Hotel // 圓山大飯店 | A
 Stinky tofu is made by fermenting what? // 臭豆腐是把什麼發酵製成的？ | Rice // 米 | Fish // 魚 | Tofu // 豆腐 | Eggs // 蛋 | C
+
+## Set D: FOX Language School 福克斯美語
+In what year was FOX Language School founded? // 福克斯美語是哪一年創立的？ | 2005 | 2008 | 2010 | 2014 | C
+In which city is FOX Language School? // 福克斯美語位於哪個城市？ | Taipei // 台北 | Taoyuan // 桃園 | Hsinchu // 新竹 | Taichung // 台中 | B
+In which district is the FOX main campus? // 福克斯美語校本部在哪一區？ | Zhongli // 中壢 | Bade // 八德 | Pingzhen // 平鎮 | Taoyuan District // 桃園區 | C
+The FOX main campus is on which street? // 福克斯美語校本部在哪一條街上？ | Guangde St. // 廣德街 | Zhongyang St. // 中央街 | Huannan Rd. // 環南路 | Zhiyuan 1st Rd. // 致遠一路 | A
+How many FOX locations are there in Taoyuan? // 福克斯美語在桃園有幾個校區？ | 2 | 3 | 4 | 6 | C
+What is the name of the FOX branch in Zhongli? // 福克斯美語在中壢的分班叫什麼？ | Neili // 內壢 | Qingpu // 青埔 | Longgang // 龍岡 | Xiaoguixi // 小檜溪 | B
+What is the FOX all-English program for ages 3 to 6 called? // 福克斯美語 3 到 6 歲的全美語課程叫什麼？ | FOX Kids Club | Little FOX Playhouse | Baby FOX Academy | FOX Junior Camp | B
+Which parent-and-child music program does FOX offer for ages 0 to 3? // 福克斯美語為 0 到 3 歲提供哪個親子音樂課程？ | Kindermusik | Yamaha Music | Music Together | Gymboree Music | C
+At most, how many students are in one FOX class? // 福克斯美語一班最多有幾位學生？ | 8 | 12 | 20 | 25 | B
+FOX has a "zero 3C" classroom. What does that mean? // 福克斯美語的「零3C學習環境」是什麼意思？ | No screens or devices in class // 課堂上不使用3C產品 | No homework // 沒有作業 | No tests // 沒有考試 | No Chinese spoken // 不說中文 | A
