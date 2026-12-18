@@ -191,16 +191,35 @@ const SAMPLE_Q=[
  ['What does a thermometer measure?','溫度計是用來測量什麼的？',[['Weight','重量'],['Temperature','溫度'],['Speed','速度'],['Time','時間']],1]
 ].map(([q,qz,o,a])=>({q,qz,o,a}));
 const SHAPES=['▲','◆','●','■'],OCLS=['oA','oB','oC','oD'];
-function parseQuestions(txt){
-  const out=[];
-  for(const line of String(txt).split(/\n/)){
-    const p=line.split('|').map(s=>s.trim()).filter((s,i,a)=>s||i<a.length-1);
+function splitLang(x){const i=x.indexOf('//');return i<0?[clean(x,120),'']:[clean(x.slice(0,i),120),clean(x.slice(i+2),120)];}
+function parseSets(txt){
+  const sets=[];let cur=null;
+  for(const raw of String(txt).split(/\r?\n/)){
+    const line=raw.trim();if(!line)continue;
+    if(line.startsWith('##')){cur={name:clean(line.replace(/^#+/,''),60)||('Set '+'ABCDEFGHIJ'[sets.length]),qs:[]};sets.push(cur);continue;}
+    if(line.startsWith('#'))continue;
+    const p=line.split('|').map(x=>x.trim());
     if(p.length<4)continue;
-    const ans=p[p.length-1].toUpperCase(),opts=p.slice(1,-1).slice(0,4),ai='ABCD'.indexOf(ans);
+    const ai='ABCD'.indexOf(p[p.length-1].toUpperCase()),opts=p.slice(1,-1).filter(Boolean).slice(0,4);
     if(opts.length<2||ai<0||ai>=opts.length)continue;
-    out.push({q:clean(p[0],200),qz:'',o:opts.map(o=>[clean(o,80),'']),a:ai});
+    const [q,qz]=splitLang(p[0]);
+    if(!cur){cur={name:'Set '+'ABCDEFGHIJ'[sets.length],qs:[]};sets.push(cur);}
+    cur.qs.push({q,qz,o:opts.map(splitLang),a:ai});
   }
-  return out;
+  return sets.filter(x=>x.qs.length);
+}
+function setsToText(sets){return sets.map(st=>'## '+st.name+'\n'+st.qs.map(q=>[q.q+(q.qz?' // '+q.qz:''),...q.o.map(o=>o[0]+(o[1]&&o[1]!==o[0]?' // '+o[1]:'')),'ABCD'[q.a]].join(' | ')).join('\n')).join('\n\n');}
+const SAMPLE_SETS=[{name:'Set A: General knowledge 一般常識',qs:SAMPLE_Q}];
+let SETS=SAMPLE_SETS,setsSource='sample',repoText='';
+async function loadSets(){
+  const local=store.get('lg-sets-text',null);
+  try{const r=await fetch('questions.txt',{cache:'no-store'});if(r.ok){repoText=await r.text();}}catch(e){}
+  const pick=t=>{const x=parseSets(t);return x.length?x:null;};
+  if(local&&pick(local)){SETS=pick(local);setsSource='local';}
+  else if(repoText&&pick(repoText)){SETS=pick(repoText);setsSource='repo';}
+  else{SETS=SAMPLE_SETS;setsSource='sample';}
+  if(S.quiz&&S.quiz.phase==='idle'){S.quiz=freshQuiz(null,0);}
+  if(mode==='host')changed();
 }
 
 // ================= Host state =================
@@ -210,7 +229,7 @@ const players=new Map(); // cid -> {name,online,joined}
 let S={game:'lobby'};
 const QLIMIT=20000,VLIMIT=25000;
 function freshBingo(prev){return{round:(prev?.round||0)+1,called:[],cards:{},winners:[],claims:{},pattern:prev?.pattern||'line',auto:false,every:prev?.every||8,nextAt:0,voice:prev?.voice??true};}
-function freshQuiz(prev){return{qs:prev?.qs||store.get('lg-qs',null)||SAMPLE_Q,i:-1,phase:'idle',answers:{},scores:{},gain:{},start:0,deadline:0,shuffle:prev?.shuffle??false};}
+function freshQuiz(prev,si){si=Math.min(Math.max(0,si??prev?.si??0),SETS.length-1);return{si,name:SETS[si].name,qs:SETS[si].qs,i:-1,phase:'idle',answers:{},scores:{},gain:{},start:0,deadline:0};}
 function freshTTL(){return{phase:'collect',subs:{},done:[],cur:null,votes:{},scores:{},gain:{},deadline:0};}
 S.bingo=freshBingo();S.quiz=freshQuiz();S.ttl=freshTTL();
 
@@ -328,7 +347,7 @@ function startHost(){
   mode='host';lockScreen();
   $('home').hidden=true;$('host').hidden=false;
   addEventListener('beforeunload',e=>{if(players.size){e.preventDefault();e.returnValue='';}});
-  code=genCode();openHost();renderHost();
+  code=genCode();openHost();renderHost();loadSets();
 }
 function openHost(){
   setNet('hostNet','Connecting… · 連線中','');
@@ -394,7 +413,7 @@ function viewFor(cid){
     Object.assign(v,{round:B.round,card:B.cards[cid],called:B.called,pattern:B.pattern,claim:B.claims[cid]||null,place:win<0?0:win+1,winners:B.winners.map(w=>players.get(w.cid)?.name||'?')});
   }else if(S.game==='quiz'){
     const Q=S.quiz,q=Q.qs[Q.i];
-    Object.assign(v,{phase:Q.phase,qi:Q.i,total:Q.qs.length,score:Q.scores[cid]||0,rank:rankOf(Q.scores,cid)});
+    Object.assign(v,{phase:Q.phase,qi:Q.i,total:Q.qs.length,setName:Q.name,score:Q.scores[cid]||0,rank:rankOf(Q.scores,cid)});
     if(q&&(Q.phase==='q'||Q.phase==='reveal'))Object.assign(v,{q:{q:q.q,qz:q.qz,o:q.o},left:Q.deadline-Date.now(),mine:Q.answers[cid]?.a??null});
     if(Q.phase==='reveal')Object.assign(v,{correct:q.a,gain:Q.gain[cid]??null});
   }else if(S.game==='ttl'){
@@ -480,12 +499,22 @@ function hQuiz(){
   const Q=S.quiz,q=Q.qs[Q.i];
   const style=`<style>.qq{max-width:1200px;margin:auto;width:100%;display:grid;gap:20px;align-content:start}.qopts{display:grid;grid-template-columns:1fr 1fr;gap:16px}.qopts div{border-radius:22px;padding:18px 22px;font:800 clamp(20px,2.4vw,32px)/1.2 Nunito,"Noto Sans TC";color:#fff;display:flex;align-items:center;gap:14px}.qopts .s{font-size:1.2em}.qopts .no{opacity:.3}.qopts small{margin-left:auto;font-family:"Baloo 2";font-size:1.1em}.qtop{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.timer{height:12px;background:var(--soft);border-radius:9px;overflow:hidden}.timer i{display:block;height:100%;background:var(--P);width:100%}</style>`;
   if(Q.phase==='idle'){
-    return style+`<div class="qq"><h2 class="big">${L('Live quiz','即時問答')}</h2><p class="lead2">${Q.qs.length} ${Li('questions ready. 20 seconds each. Faster correct answers score more.','題已準備好，每題 20 秒，答得越快分數越高。')}</p>
-    <div class="ctl"><button class="sun" data-act="qstart" style="font-size:22px;padding:14px 28px">${Li('Start quiz','開始問答')}</button><button class="ghost" data-act="qedit">${Li('Use my own questions','使用自己的題目')}</button>${Q.qs!==SAMPLE_Q?`<button class="ghost" data-act="qsample">${Li('Use sample questions','使用範例題目')}</button>`:''}</div>
-    <div class="card" id="qeditor" ${qEdit.open?'':'hidden'}><p style="margin-top:0"><b>One question per line:</b> question | answer A | answer B | answer C | answer D | correct letter<span class="zh">每行一題：題目 | 選項A | 選項B | 選項C | 選項D | 正確答案字母</span></p><textarea id="qtext" rows="8" placeholder="When was our company founded? | 2001 | 2005 | 2010 | 2015 | B">${esc(qEdit.text)}</textarea><p id="qmsg" style="color:var(--mute)">${esc(qEdit.msg)}</p><button class="sun" data-act="qsave">${Li('Save questions','儲存題目')}</button></div></div>`;
+    const src={local:L('Using questions saved on this computer','使用儲存在此電腦的題目'),repo:L('Using questions.txt from your GitHub','使用 GitHub 上的 questions.txt'),sample:L('Using the built-in sample questions','使用內建範例題目')}[setsSource];
+    return style+`<style>.sets{display:grid;gap:10px}.sets div{display:flex;align-items:center;gap:14px;border:2px solid var(--line);border-radius:18px;padding:12px 16px;font-size:20px;font-weight:800}.sets div.on{border-color:var(--P);background:#eef1ff}.sets em{font-style:normal;color:var(--mute);font-size:16px;margin-left:auto}</style>
+    <div class="qq"><h2 class="big">${L('Live quiz','即時問答')}</h2><p class="lead2" style="margin:0">${L('Pick a set to play. 20 seconds a question. Faster correct answers score more.','選擇一組題目開始。每題 20 秒，答得越快分數越高。')}</p>
+    <div class="sets">${SETS.map((st,i)=>`<div class="${i===Q.si?'on':''}"><span>${esc(st.name)}</span><em>${st.qs.length} ${Li(st.qs.length===1?'question':'questions','題')}</em><button class="${i===Q.si?'sun':'ghost'}" data-act="qplay" data-si="${i}">${Li('Play','開始')}</button></div>`).join('')}</div>
+    <p style="margin:0;color:var(--mute);font-weight:700">${src}</p>
+    <div class="ctl"><button class="ghost" data-act="qedit">${Li('Edit questions','編輯題目')}</button></div>
+    <div class="card" id="qeditor" ${qEdit.open?'':'hidden'}>
+      <p style="margin-top:0"><b>Start each set with a line like</b> <code>## Set D: Our team</code>. <b>Then one question per line:</b> <code>question | answer A | answer B | answer C | answer D | correct letter</code>. Add Chinese after <code>//</code>, e.g. <code>Mars // 火星</code>.<span class="zh">每組以「## 組名」開頭，接著每行一題：題目 | 選項A | 選項B | 選項C | 選項D | 正確答案字母。中文可放在 // 後面。</span></p>
+      <textarea id="qtext" rows="14" style="font-family:ui-monospace,Consolas,monospace;font-size:14px">${esc(qEdit.text)}</textarea>
+      <p id="qmsg" style="color:var(--mute);font-weight:700">${esc(qEdit.msg)}</p>
+      <div class="ctl"><button class="sun" data-act="qsave">${Li('Save on this computer','儲存在此電腦')}</button><button class="ghost" data-act="qcopy">${Li('Copy text','複製文字')}</button>${repoText?`<button class="ghost" data-act="qrepo">${Li('Use the GitHub file','使用 GitHub 檔案')}</button>`:''}<button class="ghost" data-act="qclose">${Li('Close','關閉')}</button></div>
+    </div></div>`;
   }
   if(Q.phase==='final'||Q.phase==='board'){
-    return style+`<div class="qq"><h2 class="big">${Q.phase==='final'?L('Final results','最終結果'):L('Leaderboard','排行榜')}</h2>${lbHTML(Q.scores)}<div class="ctl">${Q.phase==='board'?`<button class="sun" data-act="qnext" style="font-size:22px">${Li('Next question','下一題')}</button>`:`<button class="sun" data-act="qreset">${Li('Play again','再玩一次')}</button>`}</div></div>`;
+    const next=SETS[Q.si+1];
+    return style+`<div class="qq"><p style="margin:0;font-weight:800;color:var(--mute)">${esc(Q.name)}</p><h2 class="big">${Q.phase==='final'?L('Final results','最終結果'):L('Leaderboard','排行榜')}</h2>${lbHTML(Q.scores)}<div class="ctl">${Q.phase==='board'?`<button class="sun" data-act="qnext" style="font-size:22px">${Li('Next question','下一題')}</button>`:`${next?`<button class="sun" data-act="qplay" data-si="${Q.si+1}" style="font-size:22px">${Li('Next set: '+esc(next.name),'下一組')}</button>`:''}<button class="${next?'ghost':'sun'}" data-act="qplay" data-si="${Q.si}">${Li('Play this set again','再玩一次這組')}</button><button class="ghost" data-act="qsets">${Li('Choose a set','選擇題組')}</button>`}</div></div>`;
   }
   const answered=Object.keys(Q.answers).length;
   const counts=q.o.map((_,i)=>Object.values(Q.answers).filter(a=>a.a===i).length);
@@ -493,7 +522,7 @@ function hQuiz(){
   ${Q.phase==='q'?'<div class="timer"><i data-bar="quiz"></i></div>':''}
   <h2 style="font-size:clamp(30px,4vw,56px)">${esc(q.q)}${q.qz?`<span class="zh">${esc(q.qz)}</span>`:''}</h2>
   <div class="qopts">${q.o.map((o,i)=>`<div class="${OCLS[i]} ${Q.phase==='reveal'&&i!==q.a?'no':''}"><span class="s">${SHAPES[i]}</span><span>${esc(o[0])}${o[1]&&o[1]!==o[0]?`<span class="zh">${esc(o[1])}</span>`:''}</span>${Q.phase==='reveal'?`<small>${counts[i]}</small>`:''}</div>`).join('')}</div>
-  <div class="ctl">${Q.phase==='q'?`<button class="ghost" data-act="qreveal">${Li('Show answer now','立即公布答案')}</button>`:`<button class="sun" data-act="qboard" style="font-size:22px">${Li('Leaderboard','排行榜')}</button><button class="ghost" data-act="qnext">${Li('Next question','下一題')}</button>`}</div></div>`;
+  <div class="ctl">${Q.phase==='q'?`<button class="ghost" data-act="qreveal">${Li('Show answer now','立即公布答案')}</button>`:`<button class="sun" data-act="qboard" style="font-size:22px">${Li('Leaderboard','排行榜')}</button><button class="ghost" data-act="qnext">${Li('Next question','下一題')}</button>`}<button class="ghost" data-act="qsets" style="margin-left:auto">${Li('End quiz','結束問答')}</button></div></div>`;
 }
 function hTTL(){
   const T=S.ttl,sub=T.cur&&T.subs[T.cur];
@@ -559,10 +588,13 @@ $('stage').addEventListener('click',e=>{
     case'voice':B.voice=!B.voice;changed();break;
     case'pattern':B.pattern=B.pattern==='line'?'full':'line';changed();break;
     case'newbingo':S.bingo=freshBingo(B);changed();break;
-    case'qstart':Q.scores={};Q.i=-1;quizNext();break;
-    case'qedit':qEdit={open:true,msg:'',text:Q.qs===SAMPLE_Q?'':Q.qs.map(q=>[q.q,...q.o.map(o=>o[0]),'ABCD'[q.a]].join(' | ')).join('\n')};renderHost();break;
-    case'qsave':{const qs=parseQuestions(qEdit.text);if(!qs.length){qEdit.msg='No valid lines yet. Check the format above. · 格式不正確';renderHost();break;}Q.qs=qs;store.set('lg-qs',qs);qEdit={open:false,text:'',msg:''};changed();break;}
-    case'qsample':Q.qs=SAMPLE_Q;store.set('lg-qs',null);changed();break;
+    case'qplay':{S.quiz=freshQuiz(null,Number(b.dataset.si)||0);quizNext();break;}
+    case'qsets':S.quiz=freshQuiz(Q,Q.si);changed();break;
+    case'qedit':qEdit={open:true,msg:'',text:setsSource==='repo'?repoText:setsToText(SETS)};renderHost();break;
+    case'qclose':qEdit={open:false,text:'',msg:''};renderHost();break;
+    case'qsave':{const sets=parseSets(qEdit.text);if(!sets.length){qEdit.msg='No valid questions found. Check the format above. · 找不到有效的題目';renderHost();break;}SETS=sets;setsSource='local';store.set('lg-sets-text',qEdit.text);S.quiz=freshQuiz(null,0);qEdit={open:false,text:'',msg:''};changed();break;}
+    case'qrepo':store.set('lg-sets-text',null);qEdit={open:false,text:'',msg:''};loadSets();break;
+    case'qcopy':{const t=qEdit.text;try{navigator.clipboard.writeText(t).then(()=>{qEdit.msg='Copied. Paste it into questions.txt on GitHub to keep it for every device. · 已複製';renderHost();});}catch(e){}break;}
     case'qreveal':quizReveal();break;
     case'qboard':Q.phase='board';changed();break;
     case'qnext':quizNext();break;
@@ -657,7 +689,7 @@ function pBingo(st,v){
   <p style="opacity:.85;font-size:14px;text-align:center;margin:0">${L('Tap numbers to mark them. A small dot means the number was called.','點選號碼做記號。小圓點表示這個號碼已被叫過。')}</p>`;
 }
 function pQuiz(st,v){
-  if(v.phase==='idle'){st.innerHTML=`<div class="card wait"><div class="big">${L('Quiz time!','問答時間！')}</div><p>${L('Get ready. Questions appear on the main screen and answers on your phone.','準備好！題目會出現在主畫面，請在手機上作答。')}</p></div>`;return;}
+  if(v.phase==='idle'){st.innerHTML=`<div class="card wait"><div class="big">${L('Quiz time!','問答時間！')}</div>${v.setName?`<p><b>${esc(v.setName)}</b></p>`:''}<p>${L('Get ready. Questions appear on the main screen and answers on your phone.','準備好！題目會出現在主畫面，請在手機上作答。')}</p></div>`;return;}
   if(v.phase==='board'||v.phase==='final'){st.innerHTML=`<div class="card wait"><div class="big">#${v.rank||'–'}</div><p><b>${v.score} pts</b> · ${v.score} 分</p><p>${v.phase==='final'?L('Thanks for playing!','謝謝參與！'):L('Look at the leaderboard on the main screen.','請看主畫面的排行榜。')}</p></div>`;return;}
   const q=v.q;
   if(v.phase==='q'&&v.mine==null){

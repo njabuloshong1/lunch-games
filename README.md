@@ -15,3 +15,19 @@ Games:
 - **Star tic-tac-toe 井字棋**: two people play on their phones and everyone else watches. Standalone version: https://github.com/njabuloshong1/Rectangular-tic-tac-toe-game
 
 Online play uses WebRTC through the free PeerJS server. Keep the main screen open during the games.
+
+## Quiz questions
+
+The quiz reads its question sets from `questions.txt` in this repo, so you can prepare them ahead of time from any device: open `questions.txt` on GitHub, click the pencil icon, edit, and commit.
+
+```
+## Set D: Our team
+When was our company founded? | 2001 | 2005 | 2010 | 2015 | B
+Who has worked here the longest? | Ana | Ben | Chen | Dana | C
+```
+
+- `## ` starts a new set (the rest of the line is its name).
+- One question per line: question, 2 to 4 answers, then the letter of the correct answer, separated by `|`.
+- Optional Chinese after ` // `, e.g. `Mars // 火星`.
+
+On the main screen, pick a set and press Play. When a set ends, press **Next set** to go straight to the next one. You can also edit questions on the main screen (Quiz, Edit questions); those are saved only on that computer.

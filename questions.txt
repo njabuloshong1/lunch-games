@@ -1,0 +1,38 @@
+# Quiz questions for Lunch Games
+#
+# How it works:
+#   - A line starting with "## " starts a new set. The text after it is the set's name.
+#   - Each question is one line:  question | answer A | answer B | answer C | answer D | correct letter
+#   - 2 to 4 answers are allowed. The last part is the letter of the correct answer (A, B, C or D).
+#   - Optional Chinese: put " // " after the English, then the Chinese, e.g.  Mars // 火星
+#   - Lines starting with "#" (like these) are notes and are ignored.
+
+## Set A: General knowledge 一般常識
+Which planet is known as the Red Planet? // 哪一顆行星被稱為「紅色星球」？ | Mars // 火星 | Venus // 金星 | Jupiter // 木星 | Saturn // 土星 | A
+How many legs does a spider have? // 蜘蛛有幾隻腳？ | 6 | 8 | 10 | 12 | B
+Which ocean is the largest? // 世界上最大的海洋是？ | Atlantic // 大西洋 | Pacific // 太平洋 | Indian // 印度洋 | Arctic // 北冰洋 | B
+What gas do plants take in from the air? // 植物從空氣中吸收哪一種氣體？ | Oxygen // 氧氣 | Nitrogen // 氮氣 | Carbon dioxide // 二氧化碳 | Helium // 氦氣 | C
+How many minutes are in one day? // 一天有幾分鐘？ | 1,000 | 1,240 | 1,440 | 2,400 | C
+What is the largest mammal? // 體型最大的哺乳動物是？ | Elephant // 大象 | Blue whale // 藍鯨 | Giraffe // 長頸鹿 | Hippo // 河馬 | B
+Which continent is Egypt in? // 埃及位於哪一洲？ | Asia // 亞洲 | Europe // 歐洲 | Africa // 非洲 | South America // 南美洲 | C
+What does a thermometer measure? // 溫度計是用來測量什麼的？ | Weight // 重量 | Temperature // 溫度 | Speed // 速度 | Time // 時間 | B
+
+## Set B: Fun facts 趣味知識
+How many players does a soccer team have on the field? // 一支足球隊在場上有幾名球員？ | 9 | 10 | 11 | 12 | C
+Blue and yellow mixed make which color? // 藍色加黃色會變成什麼顏色？ | Green // 綠色 | Purple // 紫色 | Orange // 橘色 | Brown // 棕色 | A
+How many sides does a hexagon have? // 六邊形有幾個邊？ | 5 | 6 | 7 | 8 | B
+What is the smallest prime number? // 最小的質數是？ | 1 | 2 | 3 | 5 | B
+Which of these is a fruit, botanically? // 以植物學來說，下列哪一個是水果？ | Carrot // 紅蘿蔔 | Potato // 馬鈴薯 | Tomato // 番茄 | Onion // 洋蔥 | C
+How many continents are there? // 世界上有幾大洲？ | 5 | 6 | 7 | 8 | C
+At sea level, water boils at how many degrees Celsius? // 在海平面上，水的沸點是攝氏幾度？ | 90 | 100 | 110 | 120 | B
+Which is the largest planet in our solar system? // 太陽系中最大的行星是？ | Earth // 地球 | Saturn // 土星 | Jupiter // 木星 | Neptune // 海王星 | C
+
+## Set C: Taiwan and food 台灣與美食
+Bubble tea was first made in which country? // 珍珠奶茶起源於哪個國家？ | Japan // 日本 | Thailand // 泰國 | Taiwan // 台灣 | Korea // 韓國 | C
+What is Taiwan's highest mountain? // 台灣最高的山是？ | Xueshan // 雪山 | Yushan (Jade Mountain) // 玉山 | Alishan // 阿里山 | Hehuanshan // 合歡山 | B
+Sun Moon Lake is in which county? // 日月潭位於哪個縣？ | Hualien // 花蓮 | Yilan // 宜蘭 | Nantou // 南投 | Taitung // 台東 | C
+Which national park in Hualien is famous for its marble gorge? // 花蓮哪個國家公園以大理石峽谷聞名？ | Taroko // 太魯閣 | Kenting // 墾丁 | Yangmingshan // 陽明山 | Shei-Pa // 雪霸 | A
+Which festival is famous for mooncakes? // 哪個節日以吃月餅聞名？ | Dragon Boat Festival // 端午節 | Lantern Festival // 元宵節 | Mid-Autumn Festival // 中秋節 | Lunar New Year // 春節 | C
+Which festival has dragon boat races? // 哪個節日有划龍舟比賽？ | Mid-Autumn Festival // 中秋節 | Dragon Boat Festival // 端午節 | Lantern Festival // 元宵節 | Qingming Festival // 清明節 | B
+Which building in Taipei has 101 floors above ground? // 台北哪一棟大樓地上有 101 層？ | Taipei 101 // 台北 101 | Shin Kong Life Tower // 新光摩天大樓 | Taipei Nan Shan Plaza // 台北南山廣場 | Grand Hotel // 圓山大飯店 | A
+Stinky tofu is made by fermenting what? // 臭豆腐是把什麼發酵製成的？ | Rice // 米 | Fish // 魚 | Tofu // 豆腐 | Eggs // 蛋 | C
