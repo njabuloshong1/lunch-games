@@ -139,11 +139,23 @@ input,textarea{width:100%;border:2px solid var(--line);border-radius:14px;paddin
   <div id="pstage"></div>
 </section>
 
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 {
-const PREFIX='lunchgames-njs-';
+const TOPIC='lunchgames-njs/';
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const QS=new URLSearchParams(location.search);
+const MQ_OVERRIDE=/^ws:\/\/127\.0\.0\.1:\d+\/?$/.test(QS.get('mq')||'')?QS.get('mq'):null;
+let bIdx=Math.max(0,parseInt(QS.get('b'),10)||0);
+const brokerURL=i=>MQ_OVERRIDE||BROKERS[i%BROKERS.length];
+function mqConnect(i,onUp,onData){
+  const c=mqtt.connect(brokerURL(i),{clientId:'lg_'+Math.random().toString(36).slice(2,12),clean:true,connectTimeout:8000,reconnectPeriod:2500,keepalive:30});
+  c.on('connect',()=>onUp(c));
+  c.on('message',(t,b)=>{let d;try{d=JSON.parse(new TextDecoder().decode(b));}catch(e){return;}onData(d);});
+  c.on('error',()=>{});
+  return c;
+}
 const PUBLIC_URL='https://njabuloshong1.github.io/lunch-games/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -193,7 +205,7 @@ function parseQuestions(txt){
 
 // ================= Host state =================
 let mode=null,peer=null,code='';
-const conns=new Map(); // peerId -> {c,cid}
+const lastSeen=new Map(); let mq=null;
 const players=new Map(); // cid -> {name,online,joined}
 let S={game:'lobby'};
 const QLIMIT=20000,VLIMIT=25000;
@@ -311,7 +323,7 @@ function tttSVG(g,o={}){
 
 // ================= Host networking =================
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:4},()=>A[rnd(A.length)]).join('');}
-function joinLink(){const base=location.protocol.startsWith('http')&&!/^(localhost|127\.)/.test(location.hostname)?location.origin+location.pathname:PUBLIC_URL;return base+'?join='+code;}
+function joinLink(){const base=location.protocol.startsWith('http')&&!/^(localhost|127\.)/.test(location.hostname)?location.origin+location.pathname:PUBLIC_URL;return base+'?join='+code+(bIdx%BROKERS.length?'&b='+(bIdx%BROKERS.length):'')+(MQ_OVERRIDE?'&mq='+encodeURIComponent(MQ_OVERRIDE):'');}
 function startHost(){
   mode='host';lockScreen();
   $('home').hidden=true;$('host').hidden=false;
@@ -319,24 +331,23 @@ function startHost(){
   code=genCode();openHost();renderHost();
 }
 function openHost(){
-  setNet('hostNet','Connecting…','');
-  peer=new Peer(PREFIX+code);
-  peer.on('open',()=>{setNet('hostNet','Live · 連線中','ok');$('codeSmall').textContent=code;$('qrSmall').innerHTML=qrSVG(joinLink());renderHost();});
-  peer.on('connection',c=>{c.on('data',d=>onMsg(c,d));c.on('close',()=>drop(c));c.on('error',()=>drop(c));});
-  peer.on('disconnected',()=>{setNet('hostNet','Reconnecting…','bad');setTimeout(()=>{if(!peer.destroyed)peer.reconnect();},1500);});
-  peer.on('error',err=>{if(err.type==='unavailable-id'){peer.destroy();code=genCode();openHost();return;}if(err.type!=='peer-unavailable')setNet('hostNet','Problem: '+err.type,'bad');});
+  setNet('hostNet','Connecting… · 連線中','');
+  let up=false;
+  const c=mqConnect(bIdx,cl=>{up=true;cl.subscribe(TOPIC+code+'/up');setNet('hostNet','Live · 連線中','ok');$('codeSmall').textContent=code;$('qrSmall').innerHTML=qrSVG(joinLink());renderHost();broadcast();},onMsg);
+  mq=c;
+  c.on('offline',()=>setNet('hostNet','Reconnecting… · 重新連線','bad'));
+  setTimeout(()=>{if(!up&&mq===c){try{c.end(true);}catch(e){}bIdx++;openHost();}},9000);
 }
-function onMsg(c,d){
-  if(!d||typeof d!=='object')return;
-  if(d.t==='hello'){
-    const cid=clean(d.cid||c.peer,40),name=clean(d.name)||'Player';
-    conns.set(c.peer,{c,cid});
-    const p=players.get(cid);
-    players.set(cid,{name,online:true,joined:p?.joined||Date.now()});
-    changed();return;
-  }
-  const info=conns.get(c.peer);if(!info)return;
-  const cid=info.cid;
+function sendTo(cid,v){if(mq&&mq.connected)try{mq.publish(TOPIC+code+'/p/'+cid,JSON.stringify(v));}catch(e){}}
+function broadcast(){if(mode!=='host')return;for(const [cid,p] of players)if(p.online)sendTo(cid,viewFor(cid));}
+setInterval(()=>{if(mode!=='host')return;const now=Date.now();let ch=false;for(const [cid,p] of players)if(p.online&&now-(lastSeen.get(cid)||0)>25000){p.online=false;ch=true;}if(ch)changed();},5000);
+function onMsg(d){
+  if(mode!=='host'||!d||typeof d!=='object')return;
+  const cid=clean(d.cid,40);if(!cid)return;
+  lastSeen.set(cid,Date.now());
+  const p=players.get(cid),name=clean(d.name)||p?.name||'Player';
+  if(!p||!p.online||p.name!==name){players.set(cid,{name,online:true,joined:p?.joined||Date.now()});changed();}
+  if(d.t==='hello'){sendTo(cid,viewFor(cid));return;}
   if(d.t==='b_claim'&&S.game==='bingo'){
     const B=S.bingo,card=B.cards[cid];if(!card)return;
     if(B.winners.some(w=>w.cid===cid))return;
@@ -374,7 +385,6 @@ function onMsg(c,d){
     if(Object.keys(T.votes).length>=voters)ttlReveal();else changed();
   }
 }
-function drop(c){const i=conns.get(c.peer);if(!i)return;conns.delete(c.peer);if(![...conns.values()].some(x=>x.cid===i.cid)){const p=players.get(i.cid);if(p)p.online=false;}changed();}
 
 function viewFor(cid){
   const v={t:'v',game:S.game,name:players.get(cid)?.name,n:players.size};
@@ -401,9 +411,9 @@ function viewFor(cid){
 let bcT=null;
 function changed(){
   if(mode!=='host')return;
-  clearTimeout(bcT);bcT=setTimeout(()=>{renderHost();for(const i of conns.values()){if(i.c.open)try{i.c.send(viewFor(i.cid));}catch(e){}}},60);
+  clearTimeout(bcT);bcT=setTimeout(()=>{renderHost();broadcast();},80);
 }
-setInterval(()=>{if(mode==='host')for(const i of conns.values())if(i.c.open)try{i.c.send(viewFor(i.cid));}catch(e){}},6000);
+setInterval(broadcast,8000);
 
 // ================= Host rendering =================
 function countLine(){const on=[...players.values()].filter(p=>p.online).length;return `${on} players · ${on} 人`;}
@@ -570,28 +580,27 @@ $('stage').addEventListener('click',e=>{
 
 // ================= Player =================
 let conn=null,joinCode='',myName='',retry=null,V=null,marks=new Set(),marksKey='',lastBall=null,pDraft=store.get('lg-ttl-draft',{s:['','',''],lie:null});
+let gotHost=false,hostTimer=null;
 function startPlay(c,nm){
   mode='play';joinCode=c;myName=nm;lockScreen();
   $('home').hidden=true;$('play').hidden=false;$('meName').textContent=nm;
-  $('pstage').innerHTML=`<div class="card wait"><div class="big">${L('Connecting…','連線中…')}</div></div>`;
-  peer=new Peer();
-  peer.on('open',connect);
-  peer.on('disconnected',()=>{if(!peer.destroyed)peer.reconnect();});
-  peer.on('error',err=>{setNet('cliNet',err.type==='peer-unavailable'?`Game ${joinCode} not found yet · 找不到遊戲`:'Reconnecting… · 重新連線','bad');later();});
+  $('pstage').innerHTML=`<div class="card wait"><div class="big">${L('Connecting…','連線中…')}</div><p id="cwait" style="color:var(--mute)"></p></div>`;
+  connectPlay();
 }
-function later(){clearTimeout(retry);retry=setTimeout(()=>{if(peer.disconnected)peer.reconnect();else connect();},3000);}
-function connect(){
-  if(conn&&conn.open)return;
+function connectPlay(){
   setNet('cliNet','Connecting… · 連線中','');
-  conn=peer.connect(PREFIX+joinCode,{reliable:true});
-  conn.on('open',()=>{setNet('cliNet','Connected · 已連線','ok');conn.send({t:'hello',cid:CID,name:myName});});
-  conn.on('data',onView);
-  conn.on('close',()=>{setNet('cliNet','Reconnecting… · 重新連線','bad');later();});
+  const c=mqConnect(bIdx,cl=>{cl.subscribe(TOPIC+joinCode+'/p/'+CID);if(!gotHost)setNet('cliNet','Looking for the main screen… · 尋找主畫面','');send({t:'hello'});},onView);
+  mq=c;
+  c.on('offline',()=>setNet('cliNet','Reconnecting… · 重新連線','bad'));
+  clearTimeout(hostTimer);
+  hostTimer=setTimeout(()=>{if(!gotHost&&mq===c){setNet('cliNet',`Game ${joinCode} not found yet. Is the main screen open? Trying again… · 找不到遊戲，重試中`,'bad');const w=$('cwait');if(w)w.textContent=`Check the code (${joinCode}) and that the main screen shows it. · 請確認代碼`;try{c.end(true);}catch(e){}bIdx++;connectPlay();}},10000);
 }
-function send(m){if(conn&&conn.open)conn.send(m);}
+setInterval(()=>{if(mode==='play')send({t:'hello'});},10000);
+function send(m){if(mq&&mq.connected)try{mq.publish(TOPIC+joinCode+'/up',JSON.stringify({...m,cid:CID,name:myName}));}catch(e){}}
 let vAt=0,lastKey='';
 function onView(d){
   if(!d||d.t!=='v')return;
+  if(!gotHost){gotHost=true;clearTimeout(hostTimer);setNet('cliNet','Connected · 已連線','ok');}
   vAt=Date.now();
   const prevKey=lastKey;
   V=d;
@@ -734,16 +743,16 @@ $('pstage').addEventListener('submit',e=>{
 // ================= Home =================
 function setNet(id,t,cls){const el=$(id);el.textContent=t;el.className='net '+cls;}
 function homeErr(t){$('homeErr').hidden=false;$('homeErr').textContent=t;}
-$('goHost').onclick=()=>{if(!window.Peer)return homeErr('Online play could not load. Check the internet connection. · 無法連線');startHost();};
+$('goHost').onclick=()=>{if(!window.mqtt)return homeErr('Online play could not load. Check the internet connection. · 無法連線');startHost();};
 $('joinForm').addEventListener('submit',e=>{
   e.preventDefault();
   const c=$('jcode').value.trim().toUpperCase().replace(/[^A-Z]/g,'');
   if(c.length!==4)return homeErr('The code has 4 letters. · 代碼是 4 個英文字母');
   const nm=clean($('jname').value)||'';
   if(!nm)return homeErr('Please type your name. · 請輸入名字');
-  if(!window.Peer)return homeErr('Online play could not load. Check the internet connection. · 無法連線');
+  if(!window.mqtt)return homeErr('Online play could not load. Check the internet connection. · 無法連線');
   store.set('lg-name',nm);
-  history.replaceState(null,'',location.pathname+'?join='+c);
+  history.replaceState(null,'',location.pathname+'?join='+c+(QS.get('b')?'&b='+bIdx:''));
   startPlay(c,nm);
 });
 $('jname').value=store.get('lg-name','')||'';
