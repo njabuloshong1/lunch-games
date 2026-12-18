@@ -38,6 +38,7 @@ Which building in Taipei has 101 floors above ground? // 台北哪一棟大樓�
 Stinky tofu is made by fermenting what? // 臭豆腐是把什麼發酵製成的？ | Rice // 米 | Fish // 魚 | Tofu // 豆腐 | Eggs // 蛋 | C
 
 ## Set D: FOX Language School 福克斯美語
+Who founded FOX Language School? // 福克斯美語的創辦人是誰？ | Miss Amy // Amy 老師 | Miss Claire // Claire 老師 | Mr. Kevin // Kevin 老師 | Miss Linda // Linda 老師 | B
 In what year was FOX Language School founded? // 福克斯美語是哪一年創立的？ | 2005 | 2008 | 2010 | 2014 | C
 In which city is FOX Language School? // 福克斯美語位於哪個城市？ | Taipei // 台北 | Taoyuan // 桃園 | Hsinchu // 新竹 | Taichung // 台中 | B
 In which district is the FOX main campus? // 福克斯美語校本部在哪一區？ | Zhongli // 中壢 | Bade // 八德 | Pingzhen // 平鎮 | Taoyuan District // 桃園區 | C
