@@ -15,6 +15,9 @@ Games:
 - **Star tic-tac-toe 井字棋**: two people play on their phones and everyone else watches. Standalone version: https://github.com/njabuloshong1/Rectangular-tic-tac-toe-game
 - **Team rock paper scissors 團隊剪刀石頭布**: players are split into 2 to 4 color teams. Each round everyone picks on their phone and the team plays the majority move. Best of 5 rounds.
 - **Lucky draw 幸運抽獎**: everyone who joins is on the prize wheel automatically. You can add extra names and a list of prizes, and winners can leave the wheel after they win.
+- **Tap race 狂點大賽**: everyone taps their phone as fast as they can for 5 to 30 seconds. The top 5 show live on the main screen.
+- **Stop the timer 停在剛剛好**: the host picks a target time and a hidden timer starts on every phone at once. The person who stops closest to the target wins.
+- **Hot potato 燙手山芋**: bombs land on random phones. Tap the bomb 3 times to throw it on. When the secret fuse runs out, whoever is holding a bomb is out.
 
 Online play uses WebRTC through the free PeerJS server. Keep the main screen open during the games.
 

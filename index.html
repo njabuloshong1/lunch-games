@@ -56,6 +56,9 @@ input,textarea{width:100%;border:2px solid var(--line);border-radius:14px;paddin
       <div class="card"><i style="background:var(--O)">2+1</i><span><b>Two truths and a lie</b> <small class="zh">兩真一假</small><br><span style="color:var(--mute)">Guess which fact about a colleague is made up.</span></span></div>
       <div class="card"><i style="background:var(--B)">✊</i><span><b>Team rock paper scissors</b> <small class="zh">團隊剪刀石頭布</small><br><span style="color:var(--mute)">Your team plays whatever most of you pick.</span></span></div>
       <div class="card"><i style="background:var(--O)">★</i><span><b>Lucky draw</b> <small class="zh">幸運抽獎</small><br><span style="color:var(--mute)">Everyone who joins is on the prize wheel.</span></span></div>
+      <div class="card"><i style="background:var(--G)">👆</i><span><b>Tap race</b> <small class="zh">狂點大賽</small><br><span style="color:var(--mute)">Tap as fast as you can. Top 5 show live.</span></span></div>
+      <div class="card"><i style="background:var(--N)">⏱</i><span><b>Stop the timer</b> <small class="zh">停在剛剛好</small><br><span style="color:var(--mute)">Stop closest to the secret target time.</span></span></div>
+      <div class="card"><i style="background:#e5383b">💣</i><span><b>Hot potato</b> <small class="zh">燙手山芋</small><br><span style="color:var(--mute)">Throw the bomb before it explodes!</span></span></div>
       <div class="card"><i style="background:var(--I)">X</i><span><b>Star tic-tac-toe</b> <small class="zh">井字棋</small><br><span style="color:var(--mute)">Two people play on their phones, everyone watches.</span></span></div>
     </div>
   </div>
@@ -116,6 +119,9 @@ input,textarea{width:100%;border:2px solid var(--line);border-radius:14px;paddin
       <button data-game="ttt">Tic-tac-toe <small class="zh">井字棋</small></button>
       <button data-game="rps">Rock paper scissors <small class="zh">剪刀石頭布</small></button>
       <button data-game="draw">Lucky draw <small class="zh">幸運抽獎</small></button>
+      <button data-game="tap">Tap race <small class="zh">狂點大賽</small></button>
+      <button data-game="stop">Stop the timer <small class="zh">停在剛剛好</small></button>
+      <button data-game="pot">Hot potato <small class="zh">燙手山芋</small></button>
     </div>
     <div class="chip"><div class="qr" id="qrSmall"></div><div><b id="codeSmall">····</b><span id="countSmall">0 players · 0 人</span><br><span class="net" id="hostNet">Connecting…</span></div></div>
   </div>
@@ -445,6 +451,104 @@ function hDraw(){
   </div></div>`;
 }
 
+// --- shared: render host only (no broadcast)
+let hoT=null;function hostOnly(){clearTimeout(hoT);hoT=setTimeout(renderHost,150);}
+const nm=k=>players.get(k)?.name||'?';
+const onlineIds=()=>[...players.entries()].filter(([k,p])=>p.online).map(([k])=>k);
+const G3CSS=`<style>.g3{max-width:1240px;margin:auto;width:100%;display:grid;gap:18px;align-content:start}.g3 .huge{font:900 clamp(70px,13vw,180px)/1 "Baloo 2",system-ui;text-align:center;color:var(--P)}.tbar{display:grid;grid-template-columns:50px minmax(120px,260px) 1fr 90px;gap:12px;align-items:center;font-weight:800;font-size:24px}.tbar em{font-style:normal;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft)}.tbar:nth-child(1) em{background:#ffd23f}.tbar:nth-child(2) em{background:#d9dde8}.tbar:nth-child(3) em{background:#f0b27a}.tbar i{display:block;height:30px;border-radius:15px;background:var(--P);transition:width .25s}.tbar b{text-align:right;font:900 32px "Baloo 2"}.tbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{background:var(--soft);border-radius:999px;padding:6px 12px;font-weight:800}.chips .hot{background:#e5383b;color:#fff;font-size:22px}.chips .dead{opacity:.45;text-decoration:line-through}@keyframes shake{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) scale(1.06)}}.shake{display:inline-block;animation:shake .35s infinite}.slist{display:grid;gap:8px}.slist div{display:grid;grid-template-columns:50px 1fr 140px 120px;gap:12px;align-items:center;background:var(--soft);border-radius:14px;padding:10px 14px;font-weight:800;font-size:22px}.slist div:first-child{background:var(--sun)}.slist em{font-style:normal}.slist b{text-align:right;font-family:"Baloo 2"}.slist small{text-align:right;color:var(--mute);font-size:18px}</style>`;
+const medal=i=>['🥇','🥈','🥉'][i]||(i+1);
+
+// --- Tap race
+const TAPDURS=[5,10,15,20,30];
+S.tap={dur:10,phase:'setup',round:0,startAt:0,endAt:0,counts:{}};
+function tapStart(){const T=S.tap;T.round++;T.counts={};T.phase='go';T.startAt=Date.now()+3600;T.endAt=T.startAt+T.dur*1000;changed();}
+function tapBoard(){return Object.entries(S.tap.counts).map(([k,n])=>({cid:k,name:nm(k),n})).sort((a,b)=>b.n-a.n);}
+function tapLiveHTML(){const top=tapBoard().slice(0,5),mx=Math.max(1,...top.map(x=>x.n));return top.length?top.map((x,i)=>`<div class="tbar"><em>${medal(i)}</em><span>${esc(x.name)}</span><i style="width:${x.n/mx*100}%"></i><b>${x.n}</b></div>`).join(''):`<p class="lead2" style="text-align:center">${L('Waiting for taps…','等待點擊…')}</p>`;}
+function hTap(){
+  const T=S.tap;
+  const durs=`<span style="font-weight:800;align-self:center">${Li('Time','時間')}:</span>${TAPDURS.map(d=>`<button class="${T.dur===d?'sun':'ghost'}" data-act="tdur" data-n="${d}">${d}s</button>`).join('')}`;
+  const head=`<h2 class="big" style="font-size:clamp(32px,4.5vw,56px)">${L('Fastest tapper','狂點大賽')}</h2>`;
+  if(T.phase==='setup')return G3CSS+`<div class="g3">${head}<p class="lead2" style="margin:0">${L('Tap your phone as fast as you can when the timer starts. The top 5 show live on this screen!','計時開始後盡快點擊手機！前五名即時顯示在螢幕上！')}</p><div class="ctl">${durs}<button class="sun" data-act="tgo" style="font-size:24px;margin-left:auto">${Li('Start','開始')}</button></div></div>`;
+  if(T.phase==='go')return G3CSS+`<div class="g3">${head}<div class="huge" id="tapClock">3</div><div id="tapLive" style="display:grid;gap:12px">${tapLiveHTML()}</div><p style="text-align:center;font-weight:800;color:var(--mute)" id="tapTotal"></p></div>`;
+  const b=tapBoard();
+  return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(30px,4vw,50px)">${b.length?`🏆 ${esc(b[0].name)} · ${b[0].n} ${Li('taps','下')}`:L('Nobody tapped!','沒有人點擊！')}</h2>${b.length?`<p style="text-align:center;font-weight:800;margin:0">${(b[0].n/T.dur).toFixed(1)} ${Li('taps per second','下/秒')}</p>`:''}<div style="display:grid;gap:12px">${tapLiveHTML()}</div><div class="ctl">${durs}<button class="sun" data-act="tgo" style="font-size:24px;margin-left:auto">${Li('Play again','再玩一次')}</button></div></div>`;
+}
+function tapTick(now){
+  const T=S.tap;if(T.phase!=='go')return;
+  const c=$('tapClock');if(c){if(now<T.startAt){c.textContent=Math.ceil((T.startAt-now)/1000);c.style.color='var(--mute)';}else if(now<T.endAt){c.textContent=((T.endAt-now)/1000).toFixed(1);c.style.color='var(--P)';}else{c.textContent=L("Time's up!",'時間到！');c.style.fontSize='60px';}}
+  const lv=$('tapLive');if(lv)lv.innerHTML=tapLiveHTML();
+  const tt=$('tapTotal');if(tt){const s=Object.values(T.counts).reduce((a,b)=>a+b,0);tt.textContent=s?`${s} taps total · 總共 ${s} 下`:'';}
+  if(now>T.endAt+2500){T.phase='done';changed();}
+}
+
+// --- Stop the timer
+const STOPT=[3,5,7,10,15,20,30,60];
+S.stop={target:10,peek:true,phase:'setup',round:0,startAt:0,res:{}};
+function stopStart(){const P=S.stop;P.round++;P.res={};P.phase='go';P.startAt=Date.now()+3600;changed();}
+function stopBoard(){const t=S.stop.target*1000;return Object.entries(S.stop.res).map(([k,ms])=>({cid:k,name:nm(k),ms,d:ms-t})).sort((a,b)=>Math.abs(a.d)-Math.abs(b.d));}
+function stopDone(){if(S.stop.phase!=='go')return;S.stop.phase='done';changed();}
+const fsec=ms=>(ms/1000).toFixed(2);
+const fdiff=d=>(d>=0?'+':'−')+(Math.abs(d)/1000).toFixed(2);
+function hStop(){
+  const P=S.stop;
+  const head=`<h2 class="big" style="font-size:clamp(32px,4.5vw,56px)">${L('Stop the timer','停在剛剛好')}</h2>`;
+  const opts=`<div class="ctl"><span style="font-weight:800;align-self:center">${Li('Target','目標')}:</span>${STOPT.map(d=>`<button class="${P.target===d?'sun':'ghost'}" data-act="sset" data-n="${d}">${d}s</button>`).join('')}<input id="stopCustom" type="number" min="1" max="300" step="0.5" placeholder="Other 其他" style="width:110px;font-size:18px;padding:10px;border-radius:12px;border:2px solid var(--line)"><button class="ghost" data-act="scustom">${Li('Set','設定')}</button></div>
+  <div class="ctl"><button class="ghost" data-act="speek">${P.peek?Li('Timer shows for the first 3 seconds','前 3 秒顯示計時'):Li('Timer hidden the whole time','全程隱藏計時')}</button><button class="sun" data-act="sgo" style="font-size:24px;margin-left:auto">${P.round?Li('Play again','再玩一次'):Li('Start','開始')}</button></div>`;
+  if(P.phase==='setup')return G3CSS+`<div class="g3">${head}<p class="lead2" style="margin:0">${L(`A secret timer starts on everyone's phone at the same time. Tap STOP when you think exactly ${P.target} seconds have passed. Closest wins!`,`所有人的手機同時開始計時。當你覺得剛好過了 ${P.target} 秒時按下停止。最接近的人獲勝！`)}</p><div class="huge">${P.target.toFixed(2)}s</div>${opts}</div>`;
+  if(P.phase==='go'){const on=onlineIds().length,n=Object.keys(P.res).length;return G3CSS+`<div class="g3">${head}<p class="lead2" style="text-align:center;margin:0">${L(`Stop at exactly ${P.target} seconds`,`剛好停在 ${P.target} 秒`)}</p><div class="huge" id="stopClock">3</div><p style="text-align:center;font-size:28px;font-weight:800">${n} / ${on} ${Li('stopped','已停止')}</p><div class="ctl" style="justify-content:center"><button class="sun" data-act="sreveal" style="font-size:22px">${Li('Show results','顯示結果')}</button></div></div>`;}
+  const b=stopBoard();
+  return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(28px,3.6vw,46px)">${b.length?`${Math.abs(b[0].d)<10?'🎯':'🏆'} ${esc(b[0].name)} · ${fsec(b[0].ms)}s`:L('Nobody stopped!','沒有人停止！')}</h2><p style="text-align:center;margin:0;font-weight:800;color:var(--mute)">${Li('Target','目標')}: ${P.target.toFixed(2)}s</p>
+  <div class="slist">${b.slice(0,10).map((x,i)=>`<div><em>${medal(i)}</em><span>${esc(x.name)}</span><b>${fsec(x.ms)}s</b><small>${fdiff(x.d)}</small></div>`).join('')}</div>${opts}</div>`;
+}
+function stopTick(now){
+  const P=S.stop;if(P.phase!=='go')return;
+  const c=$('stopClock');if(c){if(now<P.startAt){c.textContent=Math.ceil((P.startAt-now)/1000);c.style.color='var(--mute)';}else{const e=now-P.startAt;c.textContent=(P.peek&&e<3000)?fsec(e):'🙈 ??.??';c.style.color='var(--P)';}}
+  if(now>P.startAt+P.target*2000+8000)stopDone();
+}
+
+// --- Hot potato
+S.pot={phase:'setup',round:0,alive:[],hold:{},from:{},endAt:0,lastOut:[],outAll:[],passes:0,tick:0};
+function potNew(){const P=S.pot;const on=onlineIds();if(on.length<2){toast(L('Need at least 2 players','至少需要 2 位玩家'));return;}Object.assign(P,{round:0,alive:on,outAll:[],lastOut:[]});potRound();}
+function potRound(){
+  const P=S.pot;P.round++;P.phase='go';P.passes=0;
+  const live=P.alive.filter(k=>players.get(k)?.online),pool=live.length>=2?live:P.alive;
+  const nb=Math.max(1,Math.min(P.alive.length-1,Math.ceil(P.alive.length/3)));
+  P.hold={};P.from={};shuffle([...pool]).slice(0,nb).forEach(k=>P.hold[k]=1);
+  P.endAt=Date.now()+(10+rnd(11))*1000;changed();
+}
+function potPass(cid){
+  const P=S.pot;if(P.phase!=='go'||!P.hold[cid])return;
+  let c=P.alive.filter(k=>k!==cid&&!P.hold[k]&&players.get(k)?.online);
+  if(!c.length)c=P.alive.filter(k=>k!==cid&&!P.hold[k]);
+  if(!c.length)return;
+  const to=c[rnd(c.length)];delete P.hold[cid];P.hold[to]=1;P.from[to]=nm(cid);P.passes++;
+  sendTo(cid,viewFor(cid));sendTo(to,viewFor(to));hostOnly();
+}
+function potBoom(){
+  const P=S.pot;const out=Object.keys(P.hold);
+  P.alive=P.alive.filter(k=>!P.hold[k]);P.lastOut=out;P.outAll.push(...out);P.hold={};
+  P.phase=P.alive.length<=1?'final':'boom';
+  try{tick(90);setTimeout(()=>tick(60),90);setTimeout(()=>tick(45),180);}catch(e){}
+  changed();
+}
+function hPot(){
+  const P=S.pot;
+  const head=`<h2 class="big" style="font-size:clamp(32px,4.5vw,56px)">${L('Hot potato','燙手山芋')}</h2>`;
+  if(P.phase==='setup')return G3CSS+`<div class="g3">${head}<p class="lead2" style="margin:0">${L('Some phones get a bomb 💣. Tap it 3 times to throw it to someone random! When the secret fuse runs out, anyone holding a bomb is out. Last one standing wins.','部分手機會拿到炸彈 💣，點三下就能丟給隨機的人！引信燒完時，手上有炸彈的人就出局。最後留下的人獲勝。')}</p><div style="font-size:140px;text-align:center"><span class="shake">💣</span></div><div class="ctl" style="justify-content:center"><button class="sun" data-act="pnew" style="font-size:26px">${Li('Start','開始')} (${onlineIds().length} ${Li('players','人')})</button></div></div>`;
+  const chips=P.alive.map(k=>`<span class="${P.hold[k]?'hot':''}">${P.hold[k]?'💣 ':''}${esc(nm(k))}</span>`).join('');
+  if(P.phase==='go'){const nb=Object.keys(P.hold).length;return G3CSS+`<div class="g3">${head}<div style="display:flex;align-items:center;gap:24px;justify-content:center"><span class="shake" style="font-size:120px">💣</span><div><div style="font:900 44px 'Baloo 2'">${nb} ${nb===1?Li('bomb','顆炸彈'):Li('bombs','顆炸彈')}</div><div style="font-weight:800;font-size:22px">${P.alive.length} ${Li('players left','人還在場')} · ${P.passes} ${Li('throws','次傳遞')}</div></div></div><p class="lead2" style="text-align:center;margin:0">${L('Tap the bomb 3 times to throw it! The fuse is secret…','點三下炸彈丟出去！引信時間是秘密…')}</p><div class="chips">${chips}</div><div class="ctl" style="justify-content:center"><button class="ghost" data-act="pend">${Li('End game','結束遊戲')}</button></div></div>`;}
+  const outs=P.lastOut.map(k=>`<span class="hot">💥 ${esc(nm(k))}</span>`).join('');
+  if(P.phase==='boom')return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(50px,7vw,90px);color:#e5383b">💥 BOOM!</h2><div class="chips" style="justify-content:center">${outs}</div><p style="text-align:center;font-size:26px;font-weight:800">${P.alive.length} ${Li('players left','人還在場')}</p><div class="chips">${P.alive.map(k=>`<span>${esc(nm(k))}</span>`).join('')}</div><div class="ctl" style="justify-content:center"><button class="sun" data-act="pnext" style="font-size:24px">${Li('Next round','下一回合')} (${P.round+1})</button><button class="ghost" data-act="pend">${Li('End game','結束遊戲')}</button></div></div>`;
+  const w=P.alive;
+  return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(36px,5vw,64px)">🏆 ${w.length?w.map(k=>esc(nm(k))).join(' · '):L('Nobody survived!','沒有人倖存！')}</h2><p style="text-align:center;font-size:24px;font-weight:800">${w.length>1?L('Survivors!','倖存者！'):L('Last one standing!','最後的倖存者！')}</p>${outs?`<div class="chips" style="justify-content:center">${outs}</div>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="pnew" style="font-size:24px">${Li('Play again','再玩一次')}</button></div></div>`;
+}
+function potTick(now){
+  const P=S.pot;if(P.phase!=='go')return;
+  for(const k of Object.keys(P.hold))if(!players.get(k)?.online)potPass(k);
+  if(now-P.tick>=1000){P.tick=now;try{tick(1400);}catch(e){}}
+  if(now>=P.endAt)potBoom();
+}
+
 // ================= Host networking =================
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:4},()=>A[rnd(A.length)]).join('');}
 function joinLink(){const base=location.protocol.startsWith('http')&&!/^(localhost|127\.)/.test(location.hostname)?location.origin+location.pathname:PUBLIC_URL;return base+'?join='+code+(bIdx%BROKERS.length?'&b='+(bIdx%BROKERS.length):'')+(MQ_OVERRIDE?'&mq='+encodeURIComponent(MQ_OVERRIDE):'');}
@@ -499,6 +603,12 @@ function onMsg(d){
     const role=['X','O'].find(r=>S.ttt.seats[r]===cid);
     if(role&&S.ttt.seats.X&&S.ttt.seats.O&&tApply(S.ttt.g,role,d.a)){if(S.ttt.g.winner&&S.ttt.g.winner!=='draw')toast(`<div class="big">${esc(players.get(cid)?.name)}</div><p>${L('wins tic-tac-toe!','贏得井字棋！')}</p>`,3500);}
     changed();
+  }else if(d.t==='tap_n'&&S.game==='tap'){
+    const T=S.tap;if(T.phase==='go'&&d.r===T.round&&Date.now()<=T.endAt+2500){const n=Math.min(Math.max(0,Number(d.n)|0),T.dur*25);if(n>(T.counts[cid]||0))T.counts[cid]=n;}
+  }else if(d.t==='stop_at'&&S.game==='stop'){
+    const P=S.stop,ms=Number(d.ms);if(P.phase==='go'&&d.r===P.round&&P.res[cid]==null&&ms>0&&ms<600000){P.res[cid]=Math.round(ms);sendTo(cid,viewFor(cid));hostOnly();if(onlineIds().every(k=>P.res[k]!=null))stopDone();}
+  }else if(d.t==='pot_pass'&&S.game==='pot'){
+    if(d.r===S.pot.round)potPass(cid);
   }else if(d.t==='rps_pick'&&S.game==='rps'){
     if(S.rps.phase==='pick'&&RMOVES[d.m]){S.rps.picks[cid]=d.m;const all=[...players.entries()].filter(([k,p])=>p.online).every(([k])=>S.rps.picks[k]);if(all)rpsReveal();else changed();}
   }else if(d.t==='ttt_again'&&S.game==='ttt'){
@@ -528,6 +638,19 @@ function viewFor(cid){
     Object.assign(v,{phase:T.phase,submitted:!!T.subs[cid],played:T.done.includes(cid),mySub:T.subs[cid]||null,score:T.scores[cid]||0,rank:rankOf(T.scores,cid)});
     if(sub&&(T.phase==='vote'||T.phase==='reveal'))Object.assign(v,{author:players.get(T.cur)?.name,isAuthor:T.cur===cid,s:sub.s,left:T.deadline-Date.now(),mine:T.votes[cid]??null});
     if(T.phase==='reveal')Object.assign(v,{lie:sub.lie,gain:T.gain[cid]??null});
+  }else if(S.game==='tap'){
+    const T=S.tap;Object.assign(v,{phase:T.phase,round:T.round,dur:T.dur,k:[T.phase,T.round]});
+    if(T.phase==='go')v.startIn=T.startAt-Date.now();
+    if(T.phase==='done'){const b=tapBoard(),i=b.findIndex(x=>x.cid===cid);Object.assign(v,{mine:T.counts[cid]||0,rank:i<0?0:i+1,of:b.length,top:b.slice(0,5).map(x=>({name:x.name,n:x.n}))});}
+  }else if(S.game==='stop'){
+    const P=S.stop;Object.assign(v,{phase:P.phase,round:P.round,target:P.target,peek:P.peek,mine:P.res[cid]??null,k:[P.phase,P.round,P.res[cid]!=null,P.target]});
+    if(P.phase==='go')v.startIn=P.startAt-Date.now();
+    if(P.phase==='done'){const b=stopBoard(),i=b.findIndex(x=>x.cid===cid);Object.assign(v,{d:i<0?0:b[i].d,rank:i<0?0:i+1,of:b.length,top:b.slice(0,5).map(x=>({name:x.name,ms:x.ms}))});}
+  }else if(S.game==='pot'){
+    const P=S.pot,al=P.alive.includes(cid);
+    Object.assign(v,{phase:P.phase,round:P.round,alive:al,hold:!!P.hold[cid],from:P.from[cid]||'',bombs:Object.keys(P.hold).length,left:P.alive.length,wasOut:P.lastOut.includes(cid)&&P.phase!=='go'});
+    v.k=[v.phase,v.round,v.alive,v.hold,v.from];
+    if(P.phase==='final')Object.assign(v,{winners:P.alive.map(nm),iWon:al});
   }else if(S.game==='draw'){
     const D=S.draw,mine=D.winners.filter(w=>w.cid===cid);
     Object.assign(v,{spinning:D.spinning,last:D.last?{name:D.last.name,prize:D.last.prize,me:D.last.cid===cid}:null,won:mine.map(w=>w.prize||'✓'),inPool:(D.pool||drawPool()).some(x=>x.cid===cid),wn:D.winners.length});
@@ -558,7 +681,7 @@ function renderHost(){
   const st=$('stage');
   if(document.activeElement&&document.activeElement.id==='qtext'&&S.game==='quiz'&&S.quiz.phase==='idle')return;
   if(S.game==='draw'&&(S.draw.spinning||['drawNames','drawPrizes'].includes(document.activeElement?.id)))return;
-  st.innerHTML=({lobby:hLobby,bingo:hBingo,quiz:hQuiz,ttl:hTTL,ttt:hTTT,rps:hRPS,draw:hDraw})[S.game]();
+  st.innerHTML=({lobby:hLobby,bingo:hBingo,quiz:hQuiz,ttl:hTTL,ttt:hTTT,rps:hRPS,draw:hDraw,tap:hTap,stop:hStop,pot:hPot})[S.game]();
   hostTick();
 }
 function hLobby(){
@@ -685,6 +808,9 @@ function hostTick(){
   const now=Date.now();
   if(S.game==='bingo'){const B=S.bingo;if(B.auto&&now>=B.nextAt)callBall();const el=document.querySelector('[data-left="bingo"]');if(el)el.textContent=B.auto?`Next ball in ${Math.max(0,Math.ceil((B.nextAt-now)/1000))}s · 下一球`:'';}
   if(S.game==='quiz'&&S.quiz.phase==='q'){const Q=S.quiz;if(now>=Q.deadline)quizReveal();setLeft('quiz',Q.deadline,QLIMIT);}
+  if(S.game==='tap')tapTick(now);
+  if(S.game==='stop')stopTick(now);
+  if(S.game==='pot')potTick(now);
   if(S.game==='rps'&&S.rps.phase==='pick'){if(now>=S.rps.deadline)rpsReveal();setLeft('rps',S.rps.deadline,RLIM);}
   if(S.game==='ttt'){const t=S.ttt;if(t.seats.X&&t.seats.O){if(tTimeout(t.g))changed();setLeft('ttt',t.g.deadline,TLIM);}else t.g.deadline=now+TLIM;}
   if(S.game==='ttl'&&S.ttl.phase==='vote'){const T=S.ttl;if(now>=T.deadline)ttlReveal();setLeft('ttl',T.deadline,VLIMIT);}
@@ -726,6 +852,16 @@ $('stage').addEventListener('click',e=>{
     case'tfree':S.ttt.seats={X:null,O:null};changed();break;
     case'tagain':S.ttt.g=tFresh(S.ttt.g);changed();break;
     case'dspin':spin();break;
+    case'tdur':S.tap.dur=Number(b.dataset.n);if(S.tap.phase!=='go')changed();break;
+    case'tgo':tapStart();break;
+    case'sset':S.stop.target=Number(b.dataset.n);if(S.stop.phase!=='go')changed();break;
+    case'scustom':{const x=parseFloat($('stopCustom').value);if(x>=1&&x<=300){S.stop.target=Math.round(x*10)/10;if(S.stop.phase!=='go')changed();}break;}
+    case'speek':S.stop.peek=!S.stop.peek;changed();break;
+    case'sgo':stopStart();break;
+    case'sreveal':stopDone();break;
+    case'pnew':potNew();break;
+    case'pnext':potRound();break;
+    case'pend':S.pot.phase='final';S.pot.hold={};changed();break;
     case'dremove':S.draw.remove=!S.draw.remove;changed();break;
     case'dclear':S.draw.winners=[];S.draw.last=null;S.draw.show=null;changed();break;
     case'rteams':S.rps.teams=Number(b.dataset.n);rpsShuffle();changed();break;
@@ -765,7 +901,7 @@ function onView(d){
   V=d;
   if(d.game==='bingo'){const k=joinCode+':'+d.round+':'+(d.card||[]).join(',');if(k!==marksKey){marksKey=k;marks=new Set(store.get('lg-m:'+k,[]));}}
   // Keep typing in the two-truths form: skip redraw if only counts changed
-  lastKey=JSON.stringify([d.game,d.phase,d.qi,d.submitted,d.played,d.author,d.mine,d.correct,d.lie,d.called&&d.called.length,d.claim,d.place,d.round,d.score,d.rank,d.gain]);
+  lastKey=JSON.stringify([d.game,d.phase,d.qi,d.submitted,d.played,d.author,d.mine,d.correct,d.lie,d.called&&d.called.length,d.claim,d.place,d.round,d.score,d.rank,d.gain,d.k]);
   if(d.game==='ttl'&&d.phase==='collect'&&!d.submitted&&prevKey===lastKey&&$('pstage').querySelector('form'))return;
   if(prevKey===lastKey&&!['bingo','ttt','rps','draw'].includes(d.game))return;
   renderPlay();
@@ -784,6 +920,10 @@ function renderPlay(){
   if(v.game==='ttl')return pTTL(st,v);
   if(v.game==='ttt')return pTTT(st,v);
   if(v.game==='rps')return pRPS(st,v);
+  if(v.game==='tap')return pTap(st,v);
+  if(v.game==='stop')return pStop(st,v);
+  if(v.game==='pot')return pPot(st,v);
+  cancelAnimationFrame(p3raf);
   if(v.game==='draw'){
     if(v.spinning){st.innerHTML=`<div class="card wait"><div class="big">${L('Spinning…','轉動中…')}</div><p>${v.inPool?L('Fingers crossed! Your name is on the wheel.','祝你好運！你的名字在轉盤上。'):L('Watch the main screen!','請看主畫面！')}</p></div>`;return;}
     if(v.last&&v.last.me){try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}st.innerHTML=`<div class="card wait" style="background:var(--sun)"><div class="big">${L('You won! 🎉','你中獎了！🎉')}</div>${v.last.prize?`<p style="font-size:22px"><b>${esc(v.last.prize)}</b></p>`:''}<p>${L('Go to the host to collect your prize.','請到主持人那裡領獎。')}</p></div>`;return;}
@@ -870,6 +1010,58 @@ function pRPS(st,v){
   st.innerHTML=banner+`<div class="card wait" style="${won?'background:var(--sun)':''}"><div class="big">${v.phase==='final'?(v.champs.includes(v.team)?(v.champs.length>1?L('Tied for first!','並列第一！'):L('Your team wins! 🏆','你的隊伍獲勝！🏆')):L('Good game!','打得好！')):(won?L('Round won!','贏了這回合！'):none?L('No winner','平手'):L('Round lost','輸了這回合'))}</div>
   ${res?`<p style="font-size:22px">${res.moves.map((m,i)=>`<span style="color:${RTEAMS[i].c};font-weight:900">${RMOVES[m].e}</span>`).join(' vs ')}</p>`:''}
   <p><b>${(v.points||[]).map((p,i)=>`${RTEAMS[i].z} ${p}`).join(' · ')}</b></p></div>`;
+}
+
+// --- phone: tap race / stop timer / hot potato
+const P3CSS=`<style>.bigbtn{width:100%;min-height:52vh;border-radius:32px;border:0;font:900 44px/1.1 "Baloo 2",system-ui;color:#fff;background:var(--P);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;box-shadow:0 10px 0 #2a44c4}.bigbtn:active{transform:translateY(6px);box-shadow:0 4px 0 #2a44c4}.bigbtn[disabled]{background:#b8bfd6;box-shadow:none}.pclock{font:900 64px/1 "Baloo 2",system-ui;text-align:center}@keyframes shake{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) scale(1.06)}}.shake{display:inline-block;animation:shake .3s infinite}.top5{display:grid;gap:6px}.top5 div{display:flex;gap:10px;background:var(--soft);border-radius:12px;padding:8px 12px;font-weight:800}.top5 b{margin-left:auto}</style>`;
+let tapL={r:-1},stopL={r:-1},potL={k:''},p3raf=0;
+function p3loop(fn){cancelAnimationFrame(p3raf);const f=()=>{if(fn()!==false)p3raf=requestAnimationFrame(f);};p3raf=requestAnimationFrame(f);}
+function pTap(st,v){
+  cancelAnimationFrame(p3raf);
+  if(v.phase==='setup'){st.innerHTML=`<div class="card wait"><div class="big">👆 ${L('Fastest tapper','狂點大賽')}</div><p>${L(`Get your fingers ready! You'll have ${v.dur} seconds.`,`準備好你的手指！你有 ${v.dur} 秒。`)}</p></div>`;return;}
+  if(v.phase==='done'){st.innerHTML=`<div class="card wait" style="${v.rank===1?'background:var(--sun)':''}"><div class="big">${v.mine||0} ${Li('taps','下')}</div><p style="font-size:20px"><b>${v.rank?`#${v.rank} / ${v.of}`:''}</b></p></div><div class="top5">${(v.top||[]).map((x,i)=>`<div>${medal(i)} ${esc(x.name)}<b>${x.n}</b></div>`).join('')}</div>`;return;}
+  if(tapL.r!==v.round){const s=performance.now()+v.startIn;tapL={r:v.round,start:s,end:s+v.dur*1000,n:0,sent:0,last:0,fin:0};}
+  st.innerHTML=P3CSS+`<div class="pclock" id="tclk">3</div><div style="text-align:center;font:900 30px 'Baloo 2'" id="tcnt">0</div><button class="bigbtn" id="tbtn" disabled>${L('Wait…','等等…')}</button>`;
+  const btn=$('tbtn');
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();if(t>=tapL.start&&t<=tapL.end){tapL.n++;$('tcnt').textContent=tapL.n;}},{passive:false});
+  p3loop(()=>{
+    const t=performance.now(),c=$('tclk');if(!c)return false;
+    if(t<tapL.start){c.textContent=Math.ceil((tapL.start-t)/1000);btn.disabled=true;btn.innerHTML=L('Get ready…','準備…');}
+    else if(t<=tapL.end){c.textContent=((tapL.end-t)/1000).toFixed(1);if(btn.disabled){btn.disabled=false;btn.innerHTML=L('TAP! TAP! TAP!','點！點！點！');try{navigator.vibrate&&navigator.vibrate(80);}catch(e){}}}
+    else{c.textContent=L("Time's up!",'時間到！');c.style.fontSize='40px';btn.disabled=true;btn.innerHTML=`${tapL.n} ${Li('taps','下')}`;}
+    if(tapL.n!==tapL.sent&&t-tapL.last>300){tapL.sent=tapL.n;tapL.last=t;send({t:'tap_n',r:tapL.r,n:tapL.n});}
+    if(t>tapL.end+400&&tapL.fin<2&&t-tapL.last>500){tapL.fin++;tapL.last=t;send({t:'tap_n',r:tapL.r,n:tapL.n});}
+  });
+}
+function pStop(st,v){
+  cancelAnimationFrame(p3raf);
+  if(v.phase==='setup'){st.innerHTML=`<div class="card wait"><div class="big">⏱️ ${L('Stop the timer','停在剛剛好')}</div><p>${L(`Target: exactly ${v.target} seconds. Get ready!`,`目標：剛好 ${v.target} 秒。準備好！`)}</p></div>`;return;}
+  if(v.phase==='done'){const ok=v.mine!=null;st.innerHTML=`<div class="card wait" style="${v.rank===1?'background:var(--sun)':''}"><div class="big">${ok?fsec(v.mine)+'s':L('No time','沒有時間')}</div>${ok?`<p style="font-size:22px"><b>${fdiff(v.d)}s</b> · #${v.rank} / ${v.of}</p>`:''}<p>${Li('Target','目標')}: ${v.target.toFixed(2)}s</p></div><div class="top5">${(v.top||[]).map((x,i)=>`<div>${medal(i)} ${esc(x.name)}<b>${fsec(x.ms)}s</b></div>`).join('')}</div>`;return;}
+  if(stopL.r!==v.round){const s=performance.now()+v.startIn;stopL={r:v.round,start:s,stopped:v.mine!=null,ms:0};}
+  if(stopL.stopped||v.mine!=null){st.innerHTML=`<div class="card wait"><div class="big">✋ ${L('Stopped!','已停止！')}</div><p>${L('Results will show on the main screen.','結果將顯示在主畫面。')}</p></div>`;return;}
+  st.innerHTML=P3CSS+`<p style="text-align:center;font-weight:800;margin:0">${L(`Stop at exactly ${v.target} seconds`,`剛好停在 ${v.target} 秒`)}</p><div class="pclock" id="sclk">3</div><button class="bigbtn" id="sbtn" style="background:#e5383b;box-shadow:0 10px 0 #a3262a" disabled>STOP<br><small style="font-size:22px">停</small></button>`;
+  const btn=$('sbtn');
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();if(t<stopL.start||stopL.stopped)return;stopL.stopped=true;stopL.ms=Math.round(t-stopL.start);const m={t:'stop_at',r:stopL.r,ms:stopL.ms};send(m);setTimeout(()=>send(m),700);try{navigator.vibrate&&navigator.vibrate(60);}catch(e){}renderPlay();},{passive:false});
+  p3loop(()=>{
+    const t=performance.now(),c=$('sclk');if(!c)return false;
+    if(t<stopL.start){c.textContent=Math.ceil((stopL.start-t)/1000);c.style.color='var(--mute)';}
+    else{if(btn.disabled){btn.disabled=false;try{navigator.vibrate&&navigator.vibrate(80);}catch(e){}}const e=t-stopL.start;c.style.color='var(--ink)';c.textContent=(v.peek&&e<3000)?fsec(e):'🙈 ??.??';}
+  });
+}
+function pPot(st,v){
+  const key=JSON.stringify([v.phase,v.round,v.hold,v.alive,v.from]);
+  if(key===potL.k&&st.querySelector('#pbomb'))return;
+  potL={k:key,taps:0,sent:false};
+  if(v.phase==='setup'){st.innerHTML=`<div class="card wait"><div class="big">💣 ${L('Hot potato','燙手山芋')}</div><p>${L('If you get the bomb, tap it 3 times to throw it away!','拿到炸彈時，點三下把它丟出去！')}</p></div>`;return;}
+  if(v.phase==='final'){st.innerHTML=`<div class="card wait" style="${v.iWon?'background:var(--sun)':''}"><div class="big">${v.iWon?L('You survived! 🏆','你活下來了！🏆'):'🏆 '+(v.winners||[]).map(esc).join(' · ')}</div><p>${v.iWon?L('Last one standing!','最後的倖存者！'):L('Good game!','打得好！')}</p></div>`;return;}
+  if(v.phase==='boom'){st.innerHTML=`<div class="card wait" style="background:${v.wasOut?'#e5383b;color:#fff':'#2a9d5c;color:#fff'}"><div class="big">${v.wasOut?L('💥 BOOM! You\'re out','💥 爆炸！你出局了'):(v.alive?L('You survived! 😅','你躲過了！😅'):L('💥 BOOM!','💥 爆炸！'))}</div><p>${v.left} ${Li('players left','人還在場')}</p></div>`;if(v.wasOut){try{navigator.vibrate&&navigator.vibrate([300,100,300]);}catch(e){}}return;}
+  if(!v.alive){st.innerHTML=`<div class="card wait"><div class="big">👀 ${L("You're out",'你已出局')}</div><p>${L('Watch the main screen!','請看主畫面！')}</p></div>`;return;}
+  if(!v.hold){st.innerHTML=`<div class="card wait" style="background:#2a9d5c;color:#fff"><div class="big">😅 ${L('Safe… for now','暫時安全…')}</div><p>${v.bombs} ${v.bombs===1?Li('bomb is','顆炸彈'):Li('bombs are','顆炸彈')} ${L('flying around. Stay alert!','正在亂飛，小心！')}</p></div>`;return;}
+  try{navigator.vibrate&&navigator.vibrate([150,60,150]);}catch(e){}
+  st.innerHTML=P3CSS+`<div class="card" style="background:#e5383b;color:#fff;border:0;text-align:center"><div style="font:900 30px/1.1 'Baloo 2'">${L('YOU HAVE THE BOMB!','炸彈在你手上！')}</div>${v.from?`<p style="margin:6px 0 0;font-weight:800">${L('From','來自')} ${esc(v.from)}</p>`:''}</div>
+  <button class="bigbtn" id="pbomb" style="background:#1f2130;box-shadow:0 10px 0 #000;font-size:150px"><span class="shake">💣</span></button>
+  <div style="text-align:center;font:900 26px 'Baloo 2'" id="pdots">${L('Tap 3 times to throw!','點三下丟出去！')}<br>○ ○ ○</div>`;
+  $('pbomb').addEventListener('pointerdown',e=>{e.preventDefault();if(potL.sent)return;potL.taps++;$('pdots').innerHTML=(potL.taps>=3?L('Thrown! 🚀','丟出去了！🚀'):L('Keep tapping!','繼續點！'))+'<br>'+[0,1,2].map(i=>i<potL.taps?'●':'○').join(' ');if(potL.taps>=3){potL.sent=true;send({t:'pot_pass',r:v.round});setTimeout(()=>{if(potL.k===key)send({t:'pot_pass',r:v.round});},1500);}},{passive:false});
 }
 
 let pEditing=false,tSel=null;
