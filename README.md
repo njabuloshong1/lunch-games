@@ -18,6 +18,7 @@ Games:
 - **Tap race 狂點大賽**: everyone taps their phone as fast as they can for 5 to 30 seconds. The top 5 show live on the main screen.
 - **Stop the timer 停在剛剛好**: the host picks a target time and a hidden timer starts on every phone at once. The person who stops closest to the target wins.
 - **Hot potato 燙手山芋**: bombs land on random phones. Tap the bomb 3 times to throw it on. When the secret fuse runs out, whoever is holding a bomb is out.
+- **Musical chairs 搶椅子**: music plays (a built-in tune, or your own song where you press STOP). When it stops, everyone taps SIT on their phone. The host sets how many seats are removed each round (1, 2, 3, 5, 10, half, or any number). The slowest are out.
 
 Online play uses WebRTC through the free PeerJS server. Keep the main screen open during the games.
 
