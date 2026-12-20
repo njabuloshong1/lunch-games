@@ -4,7 +4,7 @@ Party games for a work lunch. One screen hosts, everyone plays on their phone. E
 
 Play: https://njabuloshong1.github.io/lunch-games/
 
-1. Open the page on a TV or laptop and choose **Host**. A QR code and a 4-letter code appear.
+1. On the TV or laptop, open https://njabuloshong1.github.io/lunch-games/?host and choose **Host**. (The plain address without `?host` shows only the join form, for players.) A QR code and a 4-letter code appear.
 2. Everyone scans the QR code, types their name and taps **Join**.
 3. Pick a game from the tabs at the top of the main screen.
 
