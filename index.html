@@ -25,6 +25,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 input,textarea{width:100%;border:2px solid var(--line);border-radius:14px;padding:12px;font-size:17px;color:var(--ink);background:#fff}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.viajoin #home .trio,.viajoin #home .lead,.viajoin #goHost{display:none}
+.viajoin .start .row>*{flex-basis:100%}
 </style>
 </head>
 <body>
@@ -1134,7 +1136,7 @@ $('joinForm').addEventListener('submit',e=>{
 });
 $('jname').value=store.get('lg-name','')||'';
 const qj=new URLSearchParams(location.search).get('join');
-if(qj){$('jcode').value=qj.toUpperCase().slice(0,4);$('jname').focus();}
+if(qj){document.body.classList.add('viajoin');$('jcode').value=qj.toUpperCase().slice(0,4);$('jname').focus();}
 }
 </script>
 </body>
