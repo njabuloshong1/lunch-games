@@ -562,36 +562,62 @@ function potTick(now){
 // --- Musical chairs
 const MCREM=[1,2,3,5,10,'half'];
 S.mc={own:false,rem:'half',auto:true,phase:'setup',round:0,alive:[],taps:{},seats:0,musicEnd:0,grabEnd:0,nextAt:0,lastOut:[],seated:[]};
-let mcMus=null;
-function mcMusicOn(){mcMusicOff();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();}catch(e){return;}
-  const mel=[523,659,784,659,587,698,880,698,523,659,784,1047,988,784,659,587],bass=[131,131,175,175,147,147,196,196];let i=0;
-  const note=(f,d,v,type)=>{try{const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d+.02);}catch(e){}};
-  mcMus=setInterval(()=>{note(mel[i%16],.16,.12,'square');if(i%2===0)note(bass[(i/2)%8|0],.3,.18,'triangle');i++;},170);}
-function mcMusicOff(){if(mcMus){clearInterval(mcMus);mcMus=null;}}
+// Traditional carols (public domain melodies). [note, beats]; key root for bass; tempo = seconds per beat
+const CAROLS=[
+ {n:'Jingle Bells',z:'鈴兒響叮噹',t:.27,k:['C3','G2','F2','G2'],m:'E4 1 E4 1 E4 2 E4 1 E4 1 E4 2 E4 1 G4 1 C4 1.5 D4 .5 E4 4 F4 1 F4 1 F4 1.5 F4 .5 F4 1 E4 1 E4 1 E4 .5 E4 .5 E4 1 D4 1 D4 1 E4 1 D4 2 G4 2 E4 1 E4 1 E4 2 E4 1 E4 1 E4 2 E4 1 G4 1 C4 1.5 D4 .5 E4 4 F4 1 F4 1 F4 1.5 F4 .5 F4 1 E4 1 E4 1 E4 .5 E4 .5 G4 1 G4 1 F4 1 D4 1 C4 4'},
+ {n:'We Wish You a Merry Christmas',z:'祝你聖誕快樂',t:.3,k:['G2','C3','D3','G2'],m:'D4 1 G4 1 G4 .5 A4 .5 G4 .5 F#4 .5 E4 1 E4 1 E4 1 A4 1 A4 .5 B4 .5 A4 .5 G4 .5 F#4 1 D4 1 D4 1 B4 1 B4 .5 C5 .5 B4 .5 A4 .5 G4 1 E4 1 D4 .5 D4 .5 E4 1 A4 1 F#4 1 G4 2 D4 1 G4 1 G4 1 G4 1 F#4 2 F#4 1 G4 1 F#4 1 E4 1 D4 2 A4 1 B4 1 A4 1 G4 1 D5 1 D4 1 D4 .5 D4 .5 E4 1 A4 1 F#4 1 G4 2'},
+ {n:'Deck the Halls',z:'裝飾大廳',t:.27,k:['C3','G2','C3','G2'],m:'G4 1.5 F4 .5 E4 1 D4 1 C4 1 D4 1 E4 1 C4 1 D4 .5 E4 .5 F4 .5 D4 .5 E4 1.5 D4 .5 C4 1 B3 1 C4 2 G4 1.5 F4 .5 E4 1 D4 1 C4 1 D4 1 E4 1 C4 1 D4 .5 E4 .5 F4 .5 D4 .5 E4 1.5 D4 .5 C4 1 B3 1 C4 2 D4 1.5 E4 .5 F4 1 D4 1 E4 1.5 F4 .5 G4 1 D4 1 E4 .5 F#4 .5 G4 1 A4 .5 B4 .5 C5 1 B4 1 A4 1 G4 2 G4 1.5 F4 .5 E4 1 D4 1 C4 1 D4 1 E4 1 C4 1 A4 .5 A4 .5 A4 .5 A4 .5 G4 1.5 F4 .5 E4 1 D4 1 C4 2'},
+ {n:'Joy to the World',z:'普世歡騰',t:.3,k:['C3','G2','C3','F2'],m:'C5 2 B4 1.5 A4 .5 G4 3 F4 1 E4 2 D4 2 C4 3 G4 1 A4 3 A4 1 B4 3 B4 1 C5 3 C5 1 C5 1 B4 1 A4 1 G4 1 G4 1.5 F4 .5 E4 1 C5 1 C5 1 B4 1 A4 1 G4 1 G4 1.5 F4 .5 E4 1 E4 1 E4 1 E4 1 E4 1 E4 .5 F4 .5 G4 3 F4 .5 E4 .5 D4 1 D4 1 D4 1 D4 .5 E4 .5 F4 3 E4 .5 D4 .5 C4 1 C5 2 A4 1 G4 1.5 F4 .5 E4 1 F4 1 E4 2 D4 2 C4 4'},
+ {n:'Hark! The Herald Angels Sing',z:'天使歌唱',t:.3,k:['G2','D3','G2','D3'],m:'D4 1 G4 1 G4 1.5 F#4 .5 G4 1 B4 1 B4 1 A4 1 D5 1 D5 1 D5 1.5 C5 .5 B4 1 A4 1 B4 2 D4 1 G4 1 G4 1.5 F#4 .5 G4 1 B4 1 B4 1 A4 1 D5 1 A4 1 A4 1.5 F#4 .5 F#4 1 E4 1 D4 2'},
+ {n:'O Come, All Ye Faithful',z:'齊來崇拜',t:.3,k:['G2','D3','G2','C3'],m:'G4 2 G4 1 D4 1 G4 1 A4 2 D4 2 B4 1 A4 1 B4 1 C5 1 B4 2 A4 1 G4 1 G4 2 F#4 1 E4 1 F#4 1 G4 1 A4 1 B4 1 F#4 2 E4 1.5 D4 .5 D4 4'},
+ {n:'Up on the Housetop',z:'屋頂上',t:.27,k:['C3','F2','C3','G2'],m:'G4 1 G4 1 A4 1 G4 1 E4 1 C4 1 E4 1 G4 1 A4 1 A4 1 G4 1 E4 1 G4 4 C5 1 C5 1 B4 1 B4 1 A4 1 A4 1 G4 2 D4 1 D4 1 E4 1 D4 1 G4 4 F4 2 A4 2 G4 2 E4 2 F4 1 F4 1 E4 1 D4 1 C4 4'},
+ {n:'Jolly Old Saint Nicholas',z:'快樂的聖誕老人',t:.28,k:['C3','G2','C3','G2'],m:'E4 1 E4 1 E4 1 E4 1 D4 1 D4 1 D4 2 C4 1 C4 1 C4 1 C4 1 E4 4 A3 1 A3 1 A3 1 A3 1 G3 1 G3 1 G3 2 D4 1 C4 1 B3 1 A3 1 G3 4'},
+];
+const NOTEI={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+const nf=s=>{const m=/^([A-G]#?)(\d)$/.exec(s);return 440*Math.pow(2,(NOTEI[m[1]]+12*(+m[2]+1)-69)/12);};
+let mcMus=null,mcLastSong=-1;
+function mcPickSong(){let i;do{i=rnd(CAROLS.length);}while(CAROLS.length>1&&i===mcLastSong);mcLastSong=i;return i;}
+function mcMusicOn(si){mcMusicOff();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();}catch(e){return;}
+  const C=CAROLS[si],tk=C.m.trim().split(/\s+/),notes=[];for(let i=0;i<tk.length;i+=2)notes.push([nf(tk[i]),parseFloat(tk[i+1])]);
+  const total=notes.reduce((a,n)=>a+n[1],0);
+  const master=actx.createGain();master.gain.value=.9;master.connect(actx.destination);
+  const bell=(f,at,d,v)=>{for(const [mul,g0] of [[1,v],[2,v*.35],[3,v*.12]]){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f*mul;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(g0,at+.01);g.gain.exponentialRampToValueAtTime(.0008,at+Math.max(.35,d*1.6));o.connect(g);g.connect(master);o.start(at);o.stop(at+Math.max(.4,d*1.7));}};
+  const bass=(f,at,d)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.22,at);g.gain.exponentialRampToValueAtTime(.001,at+d*.95);o.connect(g);g.connect(master);o.start(at);o.stop(at+d);};
+  let nb=null;try{const len=actx.sampleRate*.12;nb=actx.createBuffer(1,len,actx.sampleRate);const ch=nb.getChannelData(0);for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}catch(e){}
+  const jingle=(at,v)=>{if(!nb)return;const s=actx.createBufferSource(),h=actx.createBiquadFilter(),g=actx.createGain();s.buffer=nb;h.type='highpass';h.frequency.value=7000;g.gain.value=v;s.connect(h);h.connect(g);g.connect(master);s.start(at);};
+  // start at a random note
+  let idx=rnd(notes.length),beatPos=notes.slice(0,idx).reduce((a,n)=>a+n[1],0),t=actx.currentTime+.08,lastBeat=Math.floor(beatPos);
+  const pump=()=>{while(t<actx.currentTime+.3){const [f,b]=notes[idx];const d=b*C.t;bell(f,t,d,.16);
+      const start=beatPos,end=beatPos+b;for(let q=Math.ceil(start);q<end;q++){const at=t+(q-start)*C.t;jingle(at,q%2?.12:.2);const bi=Math.floor(q/2)%C.k.length;if(q%2===0)bass(nf(C.k[bi]),at,C.t*2);}
+      t+=d;beatPos=end;idx++;if(idx>=notes.length){idx=0;beatPos=0;}}};
+  pump();mcMus={iv:setInterval(pump,60),master};}
+function mcMusicOff(){if(mcMus){clearInterval(mcMus.iv);try{mcMus.master.gain.setValueAtTime(0,actx.currentTime);mcMus.master.disconnect();}catch(e){}mcMus=null;}}
+
 function mcSeatsFor(n){const R=S.mc.rem;const s=R==='half'?Math.ceil(n/2):n-R;return Math.max(1,Math.min(n-1,s));}
 function mcNew(){const on=onlineIds();if(on.length<2){toast(L('Need at least 2 players','至少需要 2 位玩家'));return;}Object.assign(S.mc,{round:0,alive:on,lastOut:[],seated:[]});mcRound();}
-function mcRound(){const M=S.mc;M.round++;M.phase='music';M.taps={};M.seats=mcSeatsFor(M.alive.length);M.musicEnd=M.own?Infinity:Date.now()+(6+rnd(9))*1000;if(!M.own)mcMusicOn();changed();}
-function mcStop(){const M=S.mc;mcMusicOff();M.phase='grab';M.grabEnd=Date.now()+4000;try{tick(220);}catch(e){}changed();}
+function mcRound(){const M=S.mc;M.round++;M.phase='music';M.taps={};M.seats=mcSeatsFor(M.alive.length);M.musicEnd=M.own?Infinity:Date.now()+(6+rnd(9))*1000;M.redo=false;if(!M.own){M.song=mcPickSong();mcMusicOn(M.song);}changed();}
+function mcStop(){const M=S.mc;mcMusicOff();M.phase='grab';M.grabEnd=Date.now()+5000;try{tick(220);}catch(e){}changed();}
 function mcResolve(){const M=S.mc;if(M.phase!=='grab')return;
   const order=Object.entries(M.taps).filter(([k])=>M.alive.includes(k)).sort((a,b)=>a[1]-b[1]).map(([k])=>k);
+  if(!order.length){M.redo=true;M.lastOut=[];M.phase='result';M.nextAt=Date.now()+5000;changed();return;}
   const seated=order.slice(0,M.seats);M.lastOut=M.alive.filter(k=>!seated.includes(k));M.seated=seated;M.alive=seated;
   M.phase=M.alive.length<=1?'final':'result';M.nextAt=Date.now()+5000;changed();}
 function hMC(){
   const M=S.mc;const head=`<h2 class="big" style="font-size:clamp(32px,4.5vw,56px)">${L('Musical chairs','搶椅子')}</h2>`;
   const chairs=n=>n<=40?`<div style="font-size:${n>20?34:48}px;text-align:center;line-height:1.2">${'🪑'.repeat(n)}</div>`:`<div class="huge">🪑 ${n}</div>`;
-  const opts=`<div class="ctl" style="justify-content:center"><span style="font-weight:800;align-self:center">${Li('Seats removed each round','每回合減少椅子')}:</span>${MCREM.map(r=>`<button class="${M.rem===r?'sun':'ghost'}" data-act="mcrem" data-n="${r}">${r==='half'?Li('Half','一半'):r}</button>`).join('')}<input id="mcCustom" type="number" min="1" max="99" placeholder="Other 其他" style="width:110px;font-size:18px;padding:10px;border-radius:12px;border:2px solid var(--line)"><button class="ghost" data-act="mccustom">${Li('Set','設定')}</button></div><div class="ctl" style="justify-content:center"><button class="ghost" data-act="mcown">${M.own?Li('Music: my own song (I press STOP)','音樂：自己的歌（我按停止）'):Li('Music: built-in tune (stops by itself)','音樂：內建音樂（自動停止）')}</button><button class="ghost" data-act="mcauto">${M.auto?Li('Next round starts by itself','自動開始下一回合'):Li('Press for each next round','手動開始下一回合')}</button></div>`;
-  if(M.phase==='setup'){const n=onlineIds().length;return G3CSS+`<div class="g3">${head}<p class="lead2" style="margin:0">${L('Music plays (built-in tune or your own song). When it stops, tap SIT on your phone as fast as you can! There are fewer seats than players, so the slowest are out. Tapping before the music stops locks your phone for a second.','播放音樂（內建或你自己的歌），音樂一停，立刻在手機上按「坐下」！椅子比人少，最慢的人出局。音樂停之前按的話，手機會被鎖住一秒。')}</p>${n>=2?`<p style="text-align:center;font-size:24px;font-weight:800;margin:0">${n} ${Li('players','人')} → ${mcSeatsFor(n)} ${Li('seats in round 1','張椅子（第一回合）')}</p>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="mcnew" style="font-size:26px">${Li('Start','開始')} (${n} ${Li('players','人')})</button></div>${opts}</div>`;}
-  const info=`<p style="text-align:center;font-size:26px;font-weight:800;margin:0">${Li('Round','第')} ${M.round} · ${M.alive.length} ${Li('players','人')} · ${M.seats} ${Li('seats','張椅子')}</p>`;
-  if(M.phase==='music')return G3CSS+`<div class="g3">${head}${info}<div style="font-size:120px;text-align:center"><span class="shake">🎵</span> <span class="shake" style="animation-delay:.15s">💃</span> <span class="shake" style="animation-delay:.3s">🕺</span></div>${chairs(M.seats)}<p class="lead2" style="text-align:center;margin:0">${L("Wait for the music to stop… don't tap early!",'等音樂停下來…不要太早按！')}</p><div class="ctl" style="justify-content:center"><button class="sun" data-act="mcstop" style="font-size:${M.own?34:20}px;${M.own?'padding:22px 50px;background:#e5383b':''}">⏹ ${Li('STOP the music','停止音樂')}</button><button class="ghost" data-act="mcend">${Li('End game','結束遊戲')}</button></div></div>`;
-  if(M.phase==='grab'){const n=Object.keys(M.taps).length;return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(50px,7vw,96px);color:#e5383b">${L('STOP! SIT!','停！坐下！')}</h2>${info}<p style="text-align:center;font-size:30px;font-weight:800">${Math.min(n,M.seats)} / ${M.seats} ${Li('seats taken','張椅子已被坐')}</p></div>`;}
+  const opts=`<div class="ctl" style="justify-content:center"><span style="font-weight:800;align-self:center">${Li('Seats removed each round','每回合減少椅子')}:</span>${MCREM.map(r=>`<button class="${M.rem===r?'sun':'ghost'}" data-act="mcrem" data-n="${r}">${r==='half'?Li('Half','一半'):r}</button>`).join('')}<input id="mcCustom" type="number" min="1" max="99" placeholder="Other 其他" style="width:110px;font-size:18px;padding:10px;border-radius:12px;border:2px solid var(--line)"><button class="ghost" data-act="mccustom">${Li('Set','設定')}</button></div><div class="ctl" style="justify-content:center"><button class="ghost" data-act="mcown">${M.own?Li('Music: my own song (I press STOP)','音樂：自己的歌（我按停止）'):Li('Music: Christmas carols (stop by themselves)','音樂：聖誕歌曲（自動停止）')}</button><button class="ghost" data-act="mcauto">${M.auto?Li('Next round starts by itself','自動開始下一回合'):Li('Press for each next round','手動開始下一回合')}</button></div>`;
+  if(M.phase==='setup'){const n=onlineIds().length;return G3CSS+`<div class="g3">${head}<p class="lead2" style="margin:0">${L('Music plays (Christmas carols or your own song). When it stops, tap SIT on your phone as fast as you can! There are fewer seats than players, so the slowest are out. Tapping before the music stops locks your phone for a second.','播放音樂（聖誕歌曲或你自己的歌），音樂一停，立刻在手機上按「坐下」！椅子比人少，最慢的人出局。音樂停之前按的話，手機會被鎖住一秒。')}</p>${n>=2?`<p style="text-align:center;font-size:24px;font-weight:800;margin:0">${n} ${Li('players','人')} → ${mcSeatsFor(n)} ${Li('seats in round 1','張椅子（第一回合）')}</p>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="mcnew" style="font-size:26px">${Li('Start','開始')} (${n} ${Li('players','人')})</button></div>${opts}</div>`;}
+  const info=`<p style="text-align:center;font-size:26px;font-weight:800;margin:0">${Li('Round','第')} ${M.round} · ${M.alive.length} ${Li('players','人')} · ${M.seats} ${M.seats===1?Li('seat','張椅子'):Li('seats','張椅子')}</p>`;
+  if(M.phase==='music')return G3CSS+`<div class="g3">${head}${info}${M.own?'':`<p style="text-align:center;font-size:28px;font-weight:800;margin:0">🎄 ${esc(CAROLS[M.song].n)} <small class="zh">${CAROLS[M.song].z}</small></p>`}<div style="font-size:120px;text-align:center"><span class="shake">🎵</span> <span class="shake" style="animation-delay:.15s">💃</span> <span class="shake" style="animation-delay:.3s">🕺</span></div>${chairs(M.seats)}<p class="lead2" style="text-align:center;margin:0">${L("Wait for the music to stop… don't tap early!",'等音樂停下來…不要太早按！')}</p><div class="ctl" style="justify-content:center"><button class="sun" data-act="mcstop" style="font-size:${M.own?34:20}px;${M.own?'padding:22px 50px;background:#e5383b':''}">⏹ ${Li('STOP the music','停止音樂')}</button><button class="ghost" data-act="mcend">${Li('End game','結束遊戲')}</button></div></div>`;
+  if(M.phase==='grab'){const n=Object.keys(M.taps).length;return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(50px,7vw,96px);color:#e5383b">${L('STOP! SIT!','停！坐下！')}</h2>${info}<p style="text-align:center;font-size:30px;font-weight:800">${Math.min(n,M.seats)} / ${M.seats} ${M.seats===1?Li('seat taken','張椅子已被坐'):Li('seats taken','張椅子已被坐')}</p></div>`;}
   const outs=M.lastOut.map(k=>`<span class="hot">❌ ${esc(nm(k))}</span>`).join('');
-  if(M.phase==='result')return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(34px,5vw,60px)">${M.lastOut.length} ${M.lastOut.length===1?Li('player is out!','人出局！'):Li('players are out!','人出局！')}</h2><div class="chips" style="justify-content:center">${outs}</div><p style="text-align:center;font-size:26px;font-weight:800">${M.alive.length} ${Li('players left','人還在場')}</p><div class="chips">${M.alive.map(k=>`<span>🪑 ${esc(nm(k))}</span>`).join('')}</div>${M.auto?`<p style="text-align:center;font-size:26px;font-weight:800;margin:0">${Li('Next round in','下一回合倒數')} <b id="mcNext">5</b></p>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="mcnext" style="font-size:24px">${M.auto?Li('Start now','立即開始'):Li('Next round','下一回合')} (${M.round+1})</button><button class="ghost" data-act="mcend">${Li('End game','結束遊戲')}</button></div></div>`;
+  if(M.phase==='result')return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(34px,5vw,60px)">${M.redo?L('Nobody sat down! Same round again','沒有人坐下！這回合重來'):`${M.lastOut.length} ${M.lastOut.length===1?Li('player is out!','人出局！'):Li('players are out!','人出局！')}`}</h2><div class="chips" style="justify-content:center">${outs}</div><p style="text-align:center;font-size:26px;font-weight:800">${M.alive.length} ${Li('players left','人還在場')}</p><div class="chips">${M.alive.map(k=>`<span>🪑 ${esc(nm(k))}</span>`).join('')}</div>${M.auto?`<p style="text-align:center;font-size:26px;font-weight:800;margin:0">${Li('Next round in','下一回合倒數')} <b id="mcNext">5</b></p>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="mcnext" style="font-size:24px">${M.auto?Li('Start now','立即開始'):Li('Next round','下一回合')} (${M.round+1})</button><button class="ghost" data-act="mcend">${Li('End game','結束遊戲')}</button></div></div>`;
   const w=M.alive;
-  return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(36px,5vw,64px)">🏆 ${w.length?w.map(k=>esc(nm(k))).join(' · '):L('Nobody got a seat!','沒有人搶到椅子！')}</h2><p style="text-align:center;font-size:24px;font-weight:800">${w.length>1?L('Still sitting!','還坐著的人！'):L('Last one sitting!','最後坐著的人！')}</p>${outs?`<div class="chips" style="justify-content:center">${outs}</div>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="mcnew" style="font-size:24px">${Li('Play again','再玩一次')}</button></div>${opts}</div>`;
+  return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(36px,5vw,64px)">🏆 ${w.map(k=>esc(nm(k))).join(' · ')}</h2><p style="text-align:center;font-size:24px;font-weight:800">${w.length>1?L('Still sitting!','還坐著的人！'):L('Last one sitting!','最後坐著的人！')}</p>${outs?`<div class="chips" style="justify-content:center">${outs}</div>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="mcnew" style="font-size:24px">${Li('Play again','再玩一次')}</button></div>${opts}</div>`;
 }
 function mcTick(now){const M=S.mc;
   if(M.phase==='music'&&now>=M.musicEnd)mcStop();
-  else if(M.phase==='grab'&&now>=M.grabEnd)mcResolve();
+  else if(M.phase==='grab'&&now>=M.grabEnd&&Object.keys(M.taps).length)mcResolve();
   else if(M.phase==='result'&&M.auto){const el=$('mcNext');if(el)el.textContent=Math.max(0,Math.ceil((M.nextAt-now)/1000));if(now>=M.nextAt)mcRound();}
 }
 
@@ -654,7 +680,7 @@ function onMsg(d){
   }else if(d.t==='stop_at'&&S.game==='stop'){
     const P=S.stop,ms=Number(d.ms);if(P.phase==='go'&&d.r===P.round&&P.res[cid]==null&&ms>0&&ms<=P.target*1000+5000){P.res[cid]=Math.round(ms);sendTo(cid,viewFor(cid));hostOnly();if(onlineIds().every(k=>P.res[k]!=null))stopDone();}
   }else if(d.t==='mc_sit'&&S.game==='mc'){
-    const M=S.mc,ms=Number(d.ms);if(M.phase==='grab'&&d.r===M.round&&M.alive.includes(cid)&&M.taps[cid]==null&&ms>=0&&ms<10000){M.taps[cid]=ms;sendTo(cid,viewFor(cid));hostOnly();if(M.alive.every(k=>M.taps[k]!=null||!players.get(k)?.online))mcResolve();}
+    const M=S.mc,ms=Number(d.ms);if(M.phase==='grab'&&d.r===M.round&&M.alive.includes(cid)&&M.taps[cid]==null&&ms>=0&&ms<600000){if(!Object.keys(M.taps).length)M.grabEnd=Math.max(M.grabEnd,Date.now()+2000);M.taps[cid]=ms;sendTo(cid,viewFor(cid));hostOnly();if(M.alive.every(k=>M.taps[k]!=null||!players.get(k)?.online))mcResolve();}
   }else if(d.t==='pot_pass'&&S.game==='pot'){
     if(d.r===S.pot.round)potPass(cid);
   }else if(d.t==='rps_pick'&&S.game==='rps'){
@@ -696,7 +722,7 @@ function viewFor(cid){
     if(P.phase==='done'){const b=stopBoard(),i=b.findIndex(x=>x.cid===cid);Object.assign(v,{d:i<0?0:b[i].d,rank:i<0?0:i+1,of:b.length,top:b.slice(0,5).map(x=>({name:x.name,ms:x.ms}))});}
   }else if(S.game==='mc'){
     const M=S.mc,al=M.alive.includes(cid);
-    Object.assign(v,{phase:M.phase,round:M.round,alive:al,seats:M.seats,left:M.alive.length,tapped:M.taps[cid]!=null,myMs:M.taps[cid]??null,wasOut:M.lastOut.includes(cid)&&(M.phase==='result'||M.phase==='final')});
+    Object.assign(v,{phase:M.phase,round:M.round,alive:al,seats:M.seats,left:M.alive.length,tapped:M.taps[cid]!=null,myMs:M.taps[cid]??null,wasOut:M.lastOut.includes(cid)&&(M.phase==='result'||M.phase==='final'),redo:!!M.redo});
     v.k=[v.phase,v.round,v.alive,v.tapped];
     if(M.phase==='final')Object.assign(v,{winners:M.alive.map(nm),iWon:al});
   }else if(S.game==='pot'){
@@ -1086,11 +1112,12 @@ function pMC(st,v){
   const prev=mcL;mcL={k:key,r:v.round,lock:0,shown:0,sent:prev.r===v.round?prev.sent:false,ms:prev.r===v.round?prev.ms:0};
   if(v.phase==='setup'){st.innerHTML=`<div class="card wait"><div class="big">🪑 ${L('Musical chairs','搶椅子')}</div><p>${L('When the music stops, tap SIT as fast as you can!','音樂一停，立刻按「坐下」！')}</p></div>`;return;}
   if(v.phase==='final'){st.innerHTML=`<div class="card wait" style="${v.iWon?'background:var(--sun)':''}"><div class="big">${v.iWon?L('You win! 🏆','你贏了！🏆'):'🏆 '+(v.winners||[]).map(esc).join(' · ')}</div><p>${v.iWon?L('Last one sitting!','最後坐著的人！'):L('Good game!','打得好！')}</p></div>`;return;}
+  if(v.phase==='result'&&v.redo){st.innerHTML=`<div class="card wait"><div class="big">🙈 ${L('Nobody sat down!','沒有人坐下！')}</div><p>${L('Same round again. Get ready!','這回合重來，準備好！')}</p></div>`;return;}
   if(v.phase==='result'){st.innerHTML=`<div class="card wait" style="background:${v.wasOut?'#e5383b':'#2a9d5c'};color:#fff"><div class="big">${v.wasOut?L('No seat. You\'re out!','沒搶到椅子，出局！'):L('You got a seat! 🪑','你搶到椅子了！🪑')}</div>${v.myMs?`<p>${L('Your time','你的反應')}: ${(v.myMs/1000).toFixed(3)}s</p>`:''}<p>${v.left} ${Li('players left','人還在場')}</p></div>`;if(v.wasOut){try{navigator.vibrate&&navigator.vibrate([300,100,300]);}catch(e){}}return;}
   if(!v.alive){st.innerHTML=`<div class="card wait"><div class="big">👀 ${L("You're out",'你已出局')}</div><p>${L('Watch the main screen!','請看主畫面！')}</p></div>`;return;}
   const grab=v.phase==='grab';
   if(grab&&(mcL.sent||v.tapped)){st.innerHTML=`<div class="card wait"><div class="big">🪑 ${L('Tapped!','已按下！')}</div>${mcL.ms?`<p style="font-size:22px"><b>${(mcL.ms/1000).toFixed(3)}s</b></p>`:''}<p>${L('Did you get a seat? Watch the main screen…','有搶到椅子嗎？看主畫面…')}</p></div>`;return;}
-  st.innerHTML=P3CSS+`<p style="text-align:center;font-weight:800;margin:0">${v.seats} ${Li('seats','張椅子')} · ${v.left} ${Li('players','人')}</p>
+  st.innerHTML=P3CSS+`<p style="text-align:center;font-weight:800;margin:0">${v.seats} ${v.seats===1?Li('seat','張椅子'):Li('seats','張椅子')} · ${v.left} ${Li('players','人')}</p>
   <div class="pclock" id="mcmsg" style="font-size:40px">${grab?L('SIT NOW!','快坐下！'):'🎵 '+L('Music…','音樂中…')}</div>
   <button class="bigbtn" id="mcbtn" style="${grab?'background:#2a9d5c;box-shadow:0 10px 0 #1b6e40':'background:#b8bfd6;box-shadow:0 10px 0 #8d94ab'}">🪑<br>${L('SIT','坐下')}</button>`;
   if(grab){mcL.shown=performance.now();try{navigator.vibrate&&navigator.vibrate(120);}catch(e){}}
