@@ -584,16 +584,16 @@ function ytShow(on){const w=$('ytwrap');if(w)w.style.display=on?'block':'none';}
 function ytLoad(){if(ytReadyP)return ytReadyP;ytReadyP=new Promise(res=>{if(window.YT&&YT.Player)return res(true);window.onYouTubeIframeAPIReady=()=>res(true);const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>res(false);document.head.appendChild(s);setTimeout(()=>res(!!(window.YT&&YT.Player)),12000);});return ytReadyP;}
 function ytPlayer(){return new Promise(res=>{if(ytP)return res(ytP);ytWrap();const p=new YT.Player('ytp',{width:340,height:191,playerVars:{controls:0,disablekb:1,rel:0,playsinline:1,iv_load_policy:3,fs:0},events:{onReady:()=>{ytP=p;res(p);},onStateChange:ytState,onError:ytErr}});});}
 function ytState(e){const M=S.mc;if(S.game!=='mc'||M.mode!=='yt')return;
-  if(e.data===1&&M.phase==='music'&&M.musicEnd===Infinity){M.musicEnd=Date.now()+(8+rnd(10))*1000;try{const t=ytP.getVideoData().title;if(!M.ytName&&t){M.ytName=t;hostOnly();}}catch(x){}}
+  if(e.data===1&&M.phase==='music'&&M.musicEnd===Infinity){let ad=false;try{const d=ytP.getVideoData();ad=!!(d&&d.video_id&&M.ytId&&d.video_id!==M.ytId);}catch(x){}if(ad)return;M.ytWait=0;M.musicEnd=Date.now()+(8+rnd(10))*1000;try{const t=ytP.getVideoData().title;if(!M.ytName&&t){M.ytName=t;hostOnly();}}catch(x){}}
   if(e.data===0&&M.phase==='music')mcStop();}
 function ytErr(){const M=S.mc;if(M.phase!=='music'||M.mode!=='yt')return;M.ytTries=(M.ytTries||0)+1;if(M.ytTries<4)mcYtPlay();else mcYtFallback();}
-function mcYtFallback(){const M=S.mc;ytShow(false);toast(L('YouTube did not play. Using built-in music instead.','YouTube 無法播放，改用內建音樂。'));M.mode='carol';M.song=mcPickSong();M.musicEnd=Date.now()+(6+rnd(9))*1000;mcMusicOn(M.song);changed();}
+function mcYtFallback(){const M=S.mc;ytPause();try{ytP&&ytP.stopVideo();}catch(e){}ytShow(false);toast(L('YouTube did not play. Using built-in music instead.','YouTube 無法播放，改用內建音樂。'));M.mode='carol';M.song=mcPickSong();M.musicEnd=Date.now()+(6+rnd(9))*1000;mcMusicOn(M.song);changed();}
 async function mcYtPlay(){const M=S.mc,list=mcSongList();if(!list.length)return mcYtFallback();
   const ok=await ytLoad();if(!ok)return mcYtFallback();
   let i;do{i=rnd(list.length);}while(list.length>1&&i===mcLastYt);mcLastYt=i;
-  M.ytName=list[i].name;M.ytWait=Date.now()+12000;changed();
+  M.ytName=list[i].name;M.ytWait=Date.now()+40000;changed();
   const p=await ytPlayer();if(S.mc.phase!=='music')return;
-  ytShow(true);p.loadVideoById({videoId:list[i].id,startSeconds:20+rnd(70)});try{p.unMute();p.setVolume(100);}catch(e){}}
+  M.ytId=list[i].id;ytShow(true);p.loadVideoById({videoId:list[i].id,startSeconds:20+rnd(70)});try{p.unMute();p.setVolume(100);}catch(e){}}
 function ytPause(){try{ytP&&ytP.pauseVideo();}catch(e){}}
 // --- Musical chairs
 const MCREM=[1,2,3,5,10,'half'];
@@ -630,7 +630,7 @@ function mcMusicOn(si){mcMusicOff();try{actx=actx||new (window.AudioContext||win
 function mcMusicOff(){if(mcMus){clearInterval(mcMus.iv);try{mcMus.master.gain.setValueAtTime(0,actx.currentTime);mcMus.master.disconnect();}catch(e){}mcMus=null;}}
 
 function mcSeatsFor(n){const R=S.mc.rem;const s=R==='half'?Math.ceil(n/2):n-R;return Math.max(1,Math.min(n-1,s));}
-function mcNew(){const on=onlineIds();if(on.length<2){toast(L('Need at least 2 players','至少需要 2 位玩家'));return;}Object.assign(S.mc,{round:0,alive:on,lastOut:[],seated:[]});mcRound();}
+function mcNew(){const on=onlineIds();if(on.length<2){toast(L('Need at least 2 players','至少需要 2 位玩家'));return;}Object.assign(S.mc,{gid:Date.now()%1e9,round:0,alive:on,lastOut:[],seated:[]});mcRound();}
 function mcRound(){const M=S.mc;M.round++;M.phase='music';M.taps={};M.seats=mcSeatsFor(M.alive.length);M.redo=false;M.ytTries=0;M.musicEnd=M.mode==='carol'?Date.now()+(6+rnd(9))*1000:Infinity;if(M.mode==='carol'){M.song=mcPickSong();mcMusicOn(M.song);}changed();if(M.mode==='yt')mcYtPlay();}
 function mcStop(){const M=S.mc;mcMusicOff();ytPause();M.phase='grab';M.grabEnd=Date.now()+5000;try{tick(220);}catch(e){}changed();}
 function mcResolve(){const M=S.mc;if(M.phase!=='grab')return;
@@ -645,7 +645,7 @@ function hMC(){
   if(M.phase==='setup'){const n=onlineIds().length;return G3CSS+`<div class="g3">${head}<p class="lead2" style="margin:0">${L('A song plays on this screen. When it stops, tap SIT on your phone as fast as you can! There are fewer seats than players, so the slowest are out. Tapping before the music stops locks your phone for a second.','主畫面播放歌曲，音樂一停，立刻在手機上按「坐下」！椅子比人少，最慢的人出局。音樂停之前按的話，手機會被鎖住一秒。')}</p>${n>=2?`<p style="text-align:center;font-size:24px;font-weight:800;margin:0">${n} ${Li('players','人')} → ${mcSeatsFor(n)} ${mcSeatsFor(n)===1?Li('seat in round 1','張椅子（第一回合）'):Li('seats in round 1','張椅子（第一回合）')}</p>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="mcnew" style="font-size:26px">${Li('Start','開始')} (${n} ${Li('players','人')})</button></div>${opts}</div>`;}
   const info=`<p style="text-align:center;font-size:26px;font-weight:800;margin:0">${Li('Round','第')} ${M.round} · ${M.alive.length} ${Li('players','人')} · ${M.seats} ${M.seats===1?Li('seat','張椅子'):Li('seats','張椅子')}</p>`;
   if(M.phase==='music')return G3CSS+`<div class="g3">${head}${info}${M.mode==='carol'?`<p style="text-align:center;font-size:28px;font-weight:800;margin:0">🎵 ${esc(CAROLS[M.song].n)} <small class="zh">${CAROLS[M.song].z}</small></p>`:M.mode==='yt'&&M.ytName?`<p style="text-align:center;font-size:28px;font-weight:800;margin:0">🎵 ${esc(M.ytName)}</p>`:''}<div style="font-size:120px;text-align:center"><span class="shake">🎵</span> <span class="shake" style="animation-delay:.15s">💃</span> <span class="shake" style="animation-delay:.3s">🕺</span></div>${chairs(M.seats)}<p class="lead2" style="text-align:center;margin:0">${L("Wait for the music to stop… don't tap early!",'等音樂停下來…不要太早按！')}</p><div class="ctl" style="justify-content:center"><button class="sun" data-act="mcstop" style="font-size:${M.mode==='own'?34:20}px;${M.mode==='own'?'padding:22px 50px;background:#e5383b':''}">⏹ ${Li('STOP the music','停止音樂')}</button><button class="ghost" data-act="mcend">${Li('End game','結束遊戲')}</button></div></div>`;
-  if(M.phase==='grab'){const n=Object.keys(M.taps).length;return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(50px,7vw,96px);color:#e5383b">${L('STOP! SIT!','停！坐下！')}</h2>${info}<p style="text-align:center;font-size:30px;font-weight:800">${Math.min(n,M.seats)} / ${M.seats} ${M.seats===1?Li('seat taken','張椅子已被坐'):Li('seats taken','張椅子已被坐')}</p></div>`;}
+  if(M.phase==='grab'){const n=Object.keys(M.taps).length;return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(50px,7vw,96px);color:#e5383b">${L('STOP! SIT!','停！坐下！')}</h2>${info}<p style="text-align:center;font-size:30px;font-weight:800">${Math.min(n,M.seats)} / ${M.seats} ${M.seats===1?Li('seat taken','張椅子已被坐'):Li('seats taken','張椅子已被坐')}</p><div class="ctl" style="justify-content:center"><button class="ghost" data-act="mcagain">${Li('Play the music again (no one is out)','重新播放音樂（沒人出局）')}</button></div></div>`;}
   const outs=M.lastOut.map(k=>`<span class="hot">❌ ${esc(nm(k))}</span>`).join('');
   if(M.phase==='result')return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(34px,5vw,60px)">${M.redo?L('Nobody sat down! Same round again','沒有人坐下！這回合重來'):`${M.lastOut.length} ${M.lastOut.length===1?Li('player is out!','人出局！'):Li('players are out!','人出局！')}`}</h2><div class="chips" style="justify-content:center">${outs}</div><p style="text-align:center;font-size:26px;font-weight:800">${M.alive.length} ${Li('players left','人還在場')}</p><div class="chips">${M.alive.map(k=>`<span>🪑 ${esc(nm(k))}</span>`).join('')}</div>${M.auto?`<p style="text-align:center;font-size:26px;font-weight:800;margin:0">${Li('Next round in','下一回合倒數')} <b id="mcNext">5</b></p>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="mcnext" style="font-size:24px">${M.auto?Li('Start now','立即開始'):Li('Next round','下一回合')} (${M.round+1})</button><button class="ghost" data-act="mcend">${Li('End game','結束遊戲')}</button></div></div>`;
   const w=M.alive;
@@ -716,7 +716,7 @@ function onMsg(d){
   }else if(d.t==='stop_at'&&S.game==='stop'){
     const P=S.stop,ms=Number(d.ms);if(P.phase==='go'&&d.r===P.round&&P.res[cid]==null&&ms>0&&ms<=P.target*1000+5000){P.res[cid]=Math.round(ms);sendTo(cid,viewFor(cid));hostOnly();if(onlineIds().every(k=>P.res[k]!=null))stopDone();}
   }else if(d.t==='mc_sit'&&S.game==='mc'){
-    const M=S.mc,ms=Number(d.ms);if(M.phase==='grab'&&d.r===M.round&&M.alive.includes(cid)&&M.taps[cid]==null&&ms>=0&&ms<600000){if(!Object.keys(M.taps).length)M.grabEnd=Math.max(M.grabEnd,Date.now()+2000);M.taps[cid]=ms;sendTo(cid,viewFor(cid));hostOnly();if(M.alive.every(k=>M.taps[k]!=null||!players.get(k)?.online))mcResolve();}
+    const M=S.mc,ms=Number(d.ms);if(M.phase==='grab'&&d.r===M.round&&(d.g==null||d.g===(M.gid||0))&&M.alive.includes(cid)&&M.taps[cid]==null&&ms>=0&&ms<600000){if(!Object.keys(M.taps).length)M.grabEnd=Math.max(M.grabEnd,Date.now()+2000);M.taps[cid]=ms;sendTo(cid,viewFor(cid));hostOnly();if(M.alive.every(k=>M.taps[k]!=null||!players.get(k)?.online))mcResolve();}
   }else if(d.t==='pot_pass'&&S.game==='pot'){
     if(d.r===S.pot.round)potPass(cid);
   }else if(d.t==='rps_pick'&&S.game==='rps'){
@@ -758,8 +758,8 @@ function viewFor(cid){
     if(P.phase==='done'){const b=stopBoard(),i=b.findIndex(x=>x.cid===cid);Object.assign(v,{d:i<0?0:b[i].d,rank:i<0?0:i+1,of:b.length,top:b.slice(0,5).map(x=>({name:x.name,ms:x.ms}))});}
   }else if(S.game==='mc'){
     const M=S.mc,al=M.alive.includes(cid);
-    Object.assign(v,{phase:M.phase,round:M.round,alive:al,seats:M.seats,left:M.alive.length,tapped:M.taps[cid]!=null,myMs:M.taps[cid]??null,wasOut:M.lastOut.includes(cid)&&(M.phase==='result'||M.phase==='final'),redo:!!M.redo});
-    v.k=[v.phase,v.round,v.alive,v.tapped];
+    Object.assign(v,{gid:M.gid||0,phase:M.phase,round:M.round,alive:al,seats:M.seats,left:M.alive.length,tapped:M.taps[cid]!=null,myMs:M.taps[cid]??null,wasOut:M.lastOut.includes(cid)&&(M.phase==='result'||M.phase==='final'),redo:!!M.redo});
+    v.k=[v.gid,v.phase,v.round,v.alive,v.tapped];
     if(M.phase==='final')Object.assign(v,{winners:M.alive.map(nm),iWon:al});
   }else if(S.game==='pot'){
     const P=S.pot,al=P.alive.includes(cid);
@@ -930,7 +930,7 @@ function hostTick(){
   if(S.game==='mc')mcTick(now);
   if(S.game!=='mc'||S.mc.phase!=='music')mcMusicOff();
   if(S.game!=='mc'||!['music','grab'].includes(S.mc.phase)){ytShow(false);if(S.game!=='mc'||S.mc.phase!=='grab')ytPause();}
-  if(S.game==='mc'&&S.mc.phase==='music'&&S.mc.mode==='yt'&&S.mc.musicEnd===Infinity&&S.mc.ytWait&&now>S.mc.ytWait){S.mc.ytWait=0;mcYtFallback();}
+  if(S.game==='mc'&&S.mc.phase==='music'&&S.mc.mode==='yt'&&S.mc.musicEnd===Infinity&&S.mc.ytWait&&now>S.mc.ytWait){let st=-9;try{st=ytP?ytP.getPlayerState():-9;}catch(e){}if(st===1||st===3){S.mc.ytWait=now+15000;}else{S.mc.ytWait=0;mcYtFallback();}}
   if(S.game==='rps'&&S.rps.phase==='pick'){if(now>=S.rps.deadline)rpsReveal();setLeft('rps',S.rps.deadline,RLIM);}
   if(S.game==='ttt'){const t=S.ttt;if(t.seats.X&&t.seats.O){if(tTimeout(t.g))changed();setLeft('ttt',t.g.deadline,TLIM);}else t.g.deadline=now+TLIM;}
   if(S.game==='ttl'&&S.ttl.phase==='vote'){const T=S.ttl;if(now>=T.deadline)ttlReveal();setLeft('ttl',T.deadline,VLIMIT);}
@@ -983,6 +983,7 @@ $('stage').addEventListener('click',e=>{
     case'pnext':potRound();break;
     case'mcnew':mcNew();break;
     case'mcnext':mcRound();break;
+    case'mcagain':if(S.mc.phase==='grab'){S.mc.round--;mcRound();}break;
     case'mcend':mcMusicOff();S.mc.phase='final';changed();break;
     case'mcown':S.mc.mode=({yt:'own',own:'carol',carol:'yt'})[S.mc.mode];changed();break;
     case'mcsongsreset':try{localStorage.removeItem('lg-mc-songs');}catch(e){}changed();break;
@@ -1149,7 +1150,7 @@ const P3CSS=`<style>.bigbtn{width:100%;min-height:52vh;border-radius:32px;border
 let mcL={k:''};
 function pMC(st,v){
   const key=JSON.stringify(v.k);if(key===mcL.k&&st.querySelector('#mcbtn'))return;
-  const prev=mcL;mcL={k:key,r:v.round,lock:0,shown:0,sent:prev.r===v.round?prev.sent:false,ms:prev.r===v.round?prev.ms:0};
+  const prev=mcL;const same=prev.r===v.round&&prev.g===v.gid;mcL={k:key,r:v.round,g:v.gid,lock:0,shown:0,sent:same?prev.sent:false,ms:same?prev.ms:0};
   if(v.phase==='setup'){st.innerHTML=`<div class="card wait"><div class="big">🪑 ${L('Musical chairs','搶椅子')}</div><p>${L('When the music stops, tap SIT as fast as you can!','音樂一停，立刻按「坐下」！')}</p></div>`;return;}
   if(v.phase==='final'){st.innerHTML=`<div class="card wait" style="${v.iWon?'background:var(--sun)':''}"><div class="big">${v.iWon?L('You win! 🏆','你贏了！🏆'):'🏆 '+(v.winners||[]).map(esc).join(' · ')}</div><p>${v.iWon?L('Last one sitting!','最後坐著的人！'):L('Good game!','打得好！')}</p></div>`;return;}
   if(v.phase==='result'&&v.redo){st.innerHTML=`<div class="card wait"><div class="big">🙈 ${L('Nobody sat down!','沒有人坐下！')}</div><p>${L('Same round again. Get ready!','這回合重來，準備好！')}</p></div>`;return;}
@@ -1164,7 +1165,7 @@ function pMC(st,v){
   const btn=$('mcbtn'),msg=$('mcmsg');
   btn.addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();
     if(!grab){mcL.lock=t+1000;msg.innerHTML=L('Too early! ✋','太早了！✋');btn.style.opacity=.4;setTimeout(()=>{if(msg.isConnected){msg.innerHTML='🎵 '+L('Music…','音樂中…');btn.style.opacity=1;}},1000);return;}
-    if(t<mcL.lock||mcL.sent)return;mcL.sent=true;mcL.ms=Math.round(t-mcL.shown);const m={t:'mc_sit',r:v.round,ms:mcL.ms};send(m);setTimeout(()=>send(m),700);renderPlay();},{passive:false});
+    if(t<mcL.lock||mcL.sent)return;mcL.sent=true;mcL.ms=Math.round(t-mcL.shown);const m={t:'mc_sit',r:v.round,g:v.gid,ms:mcL.ms};send(m);setTimeout(()=>send(m),700);renderPlay();},{passive:false});
 }
 let tapL={r:-1},stopL={r:-1},potL={k:''},p3raf=0;
 function p3loop(fn){cancelAnimationFrame(p3raf);const f=()=>{if(fn()!==false)p3raf=requestAnimationFrame(f);};p3raf=requestAnimationFrame(f);}
