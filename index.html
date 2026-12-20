@@ -559,9 +559,45 @@ function potTick(now){
   if(now>=P.endAt)potBoom();
 }
 
+// --- YouTube songs for musical chairs
+const MCSONGS_DEFAULT=`# One YouTube link per line, then the song name (optional). Lines starting with # are ignored.
+https://youtu.be/OU6362Nggg0 Taylor Swift - The Life of a Showgirl
+https://youtu.be/xGaZBfJOyAc Lady Gaga - The Dead Dance
+https://youtu.be/ko70cExuzZM Taylor Swift - The Fate of Ophelia
+https://youtu.be/mrV8kK5t0V8 Bruno Mars - I Just Might
+https://youtu.be/u2ah9tWTkmk Alex Warren - Ordinary
+https://youtu.be/ekr2nIex040 ROSÉ & Bruno Mars - APT.
+https://youtu.be/kPa7bsKwL-c Lady Gaga & Bruno Mars - Die With A Smile
+https://youtu.be/V9PVRfjEBTI Billie Eilish - BIRDS OF A FEATHER
+https://youtu.be/Oa_RSwwpPaA Benson Boone - Beautiful Things
+https://youtu.be/KEG7b851Ric Sabrina Carpenter - Taste
+https://youtu.be/aSugSGCC12I Sabrina Carpenter - Manchild
+https://youtu.be/1RKqOmSkGgM Chappell Roan - Good Luck, Babe!
+https://youtu.be/NMjhjrBIrG8 G-DRAGON - POWER
+https://youtu.be/I8I51kSq448 G-DRAGON - DRAMA
+https://youtu.be/MzCbEdtNbJ0 BIGBANG - Haru Haru`;
+function mcSongText(){return store.get('lg-mc-songs',null)??MCSONGS_DEFAULT;}
+function mcSongList(){return mcSongText().split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>{const m=/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/.exec(l)||/^([\w-]{11})(?:\s|$)/.exec(l);return m?{id:m[1],name:l.replace(/^\S+\s*/,'').trim()}:null;}).filter(Boolean);}
+let ytP=null,ytReadyP=null,mcLastYt=-1;
+function ytWrap(){let w=$('ytwrap');if(!w){w=document.createElement('div');w.id='ytwrap';w.style.cssText='position:fixed;right:18px;bottom:18px;width:340px;height:191px;z-index:60;border-radius:16px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.35);display:none;background:#000';w.innerHTML='<div id="ytp"></div>';document.body.appendChild(w);}return w;}
+function ytShow(on){const w=$('ytwrap');if(w)w.style.display=on?'block':'none';}
+function ytLoad(){if(ytReadyP)return ytReadyP;ytReadyP=new Promise(res=>{if(window.YT&&YT.Player)return res(true);window.onYouTubeIframeAPIReady=()=>res(true);const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>res(false);document.head.appendChild(s);setTimeout(()=>res(!!(window.YT&&YT.Player)),12000);});return ytReadyP;}
+function ytPlayer(){return new Promise(res=>{if(ytP)return res(ytP);ytWrap();const p=new YT.Player('ytp',{width:340,height:191,playerVars:{controls:0,disablekb:1,rel:0,playsinline:1,iv_load_policy:3,fs:0},events:{onReady:()=>{ytP=p;res(p);},onStateChange:ytState,onError:ytErr}});});}
+function ytState(e){const M=S.mc;if(S.game!=='mc'||M.mode!=='yt')return;
+  if(e.data===1&&M.phase==='music'&&M.musicEnd===Infinity){M.musicEnd=Date.now()+(8+rnd(10))*1000;try{const t=ytP.getVideoData().title;if(!M.ytName&&t){M.ytName=t;hostOnly();}}catch(x){}}
+  if(e.data===0&&M.phase==='music')mcStop();}
+function ytErr(){const M=S.mc;if(M.phase!=='music'||M.mode!=='yt')return;M.ytTries=(M.ytTries||0)+1;if(M.ytTries<4)mcYtPlay();else mcYtFallback();}
+function mcYtFallback(){const M=S.mc;ytShow(false);toast(L('YouTube did not play. Using built-in music instead.','YouTube 無法播放，改用內建音樂。'));M.mode='carol';M.song=mcPickSong();M.musicEnd=Date.now()+(6+rnd(9))*1000;mcMusicOn(M.song);changed();}
+async function mcYtPlay(){const M=S.mc,list=mcSongList();if(!list.length)return mcYtFallback();
+  const ok=await ytLoad();if(!ok)return mcYtFallback();
+  let i;do{i=rnd(list.length);}while(list.length>1&&i===mcLastYt);mcLastYt=i;
+  M.ytName=list[i].name;M.ytWait=Date.now()+12000;changed();
+  const p=await ytPlayer();if(S.mc.phase!=='music')return;
+  ytShow(true);p.loadVideoById({videoId:list[i].id,startSeconds:20+rnd(70)});try{p.unMute();p.setVolume(100);}catch(e){}}
+function ytPause(){try{ytP&&ytP.pauseVideo();}catch(e){}}
 // --- Musical chairs
 const MCREM=[1,2,3,5,10,'half'];
-S.mc={own:false,rem:'half',auto:true,phase:'setup',round:0,alive:[],taps:{},seats:0,musicEnd:0,grabEnd:0,nextAt:0,lastOut:[],seated:[]};
+S.mc={mode:'yt',rem:'half',auto:true,phase:'setup',round:0,alive:[],taps:{},seats:0,musicEnd:0,grabEnd:0,nextAt:0,lastOut:[],seated:[]};
 // Traditional carols (public domain melodies). [note, beats]; key root for bass; tempo = seconds per beat
 const CAROLS=[
  {n:'Jingle Bells',z:'鈴兒響叮噹',t:.27,k:['C3','G2','F2','G2'],m:'E4 1 E4 1 E4 2 E4 1 E4 1 E4 2 E4 1 G4 1 C4 1.5 D4 .5 E4 4 F4 1 F4 1 F4 1.5 F4 .5 F4 1 E4 1 E4 1 E4 .5 E4 .5 E4 1 D4 1 D4 1 E4 1 D4 2 G4 2 E4 1 E4 1 E4 2 E4 1 E4 1 E4 2 E4 1 G4 1 C4 1.5 D4 .5 E4 4 F4 1 F4 1 F4 1.5 F4 .5 F4 1 E4 1 E4 1 E4 .5 E4 .5 G4 1 G4 1 F4 1 D4 1 C4 4'},
@@ -595,8 +631,8 @@ function mcMusicOff(){if(mcMus){clearInterval(mcMus.iv);try{mcMus.master.gain.se
 
 function mcSeatsFor(n){const R=S.mc.rem;const s=R==='half'?Math.ceil(n/2):n-R;return Math.max(1,Math.min(n-1,s));}
 function mcNew(){const on=onlineIds();if(on.length<2){toast(L('Need at least 2 players','至少需要 2 位玩家'));return;}Object.assign(S.mc,{round:0,alive:on,lastOut:[],seated:[]});mcRound();}
-function mcRound(){const M=S.mc;M.round++;M.phase='music';M.taps={};M.seats=mcSeatsFor(M.alive.length);M.musicEnd=M.own?Infinity:Date.now()+(6+rnd(9))*1000;M.redo=false;if(!M.own){M.song=mcPickSong();mcMusicOn(M.song);}changed();}
-function mcStop(){const M=S.mc;mcMusicOff();M.phase='grab';M.grabEnd=Date.now()+5000;try{tick(220);}catch(e){}changed();}
+function mcRound(){const M=S.mc;M.round++;M.phase='music';M.taps={};M.seats=mcSeatsFor(M.alive.length);M.redo=false;M.ytTries=0;M.musicEnd=M.mode==='carol'?Date.now()+(6+rnd(9))*1000:Infinity;if(M.mode==='carol'){M.song=mcPickSong();mcMusicOn(M.song);}changed();if(M.mode==='yt')mcYtPlay();}
+function mcStop(){const M=S.mc;mcMusicOff();ytPause();M.phase='grab';M.grabEnd=Date.now()+5000;try{tick(220);}catch(e){}changed();}
 function mcResolve(){const M=S.mc;if(M.phase!=='grab')return;
   const order=Object.entries(M.taps).filter(([k])=>M.alive.includes(k)).sort((a,b)=>a[1]-b[1]).map(([k])=>k);
   if(!order.length){M.redo=true;M.lastOut=[];M.phase='result';M.nextAt=Date.now()+5000;changed();return;}
@@ -605,10 +641,10 @@ function mcResolve(){const M=S.mc;if(M.phase!=='grab')return;
 function hMC(){
   const M=S.mc;const head=`<h2 class="big" style="font-size:clamp(32px,4.5vw,56px)">${L('Musical chairs','搶椅子')}</h2>`;
   const chairs=n=>n<=40?`<div style="font-size:${n>20?34:48}px;text-align:center;line-height:1.2">${'🪑'.repeat(n)}</div>`:`<div class="huge">🪑 ${n}</div>`;
-  const opts=`<div class="ctl" style="justify-content:center"><span style="font-weight:800;align-self:center">${Li('Seats removed each round','每回合減少椅子')}:</span>${MCREM.map(r=>`<button class="${M.rem===r?'sun':'ghost'}" data-act="mcrem" data-n="${r}">${r==='half'?Li('Half','一半'):r}</button>`).join('')}<input id="mcCustom" type="number" min="1" max="99" placeholder="Other 其他" style="width:110px;font-size:18px;padding:10px;border-radius:12px;border:2px solid var(--line)"><button class="ghost" data-act="mccustom">${Li('Set','設定')}</button></div><div class="ctl" style="justify-content:center"><button class="ghost" data-act="mcown">${M.own?Li('Music: my own song (I press STOP)','音樂：自己的歌（我按停止）'):Li('Music: Christmas carols (stop by themselves)','音樂：聖誕歌曲（自動停止）')}</button><button class="ghost" data-act="mcauto">${M.auto?Li('Next round starts by itself','自動開始下一回合'):Li('Press for each next round','手動開始下一回合')}</button></div>`;
-  if(M.phase==='setup'){const n=onlineIds().length;return G3CSS+`<div class="g3">${head}<p class="lead2" style="margin:0">${L('Music plays (Christmas carols or your own song). When it stops, tap SIT on your phone as fast as you can! There are fewer seats than players, so the slowest are out. Tapping before the music stops locks your phone for a second.','播放音樂（聖誕歌曲或你自己的歌），音樂一停，立刻在手機上按「坐下」！椅子比人少，最慢的人出局。音樂停之前按的話，手機會被鎖住一秒。')}</p>${n>=2?`<p style="text-align:center;font-size:24px;font-weight:800;margin:0">${n} ${Li('players','人')} → ${mcSeatsFor(n)} ${Li('seats in round 1','張椅子（第一回合）')}</p>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="mcnew" style="font-size:26px">${Li('Start','開始')} (${n} ${Li('players','人')})</button></div>${opts}</div>`;}
+  const opts=`<div class="ctl" style="justify-content:center"><span style="font-weight:800;align-self:center">${Li('Seats removed each round','每回合減少椅子')}:</span>${MCREM.map(r=>`<button class="${M.rem===r?'sun':'ghost'}" data-act="mcrem" data-n="${r}">${r==='half'?Li('Half','一半'):r}</button>`).join('')}<input id="mcCustom" type="number" min="1" max="99" placeholder="Other 其他" style="width:110px;font-size:18px;padding:10px;border-radius:12px;border:2px solid var(--line)"><button class="ghost" data-act="mccustom">${Li('Set','設定')}</button></div><div class="ctl" style="justify-content:center"><button class="ghost" data-act="mcown">${({yt:Li('Music: YouTube songs (stops by itself)','音樂：YouTube 歌曲（自動停止）'),own:Li('Music: my own song (I press STOP)','音樂：自己的歌（我按停止）'),carol:Li('Music: built-in tunes (stops by itself)','音樂：內建音樂（自動停止）')})[M.mode]}</button><button class="ghost" data-act="mcauto">${M.auto?Li('Next round starts by itself','自動開始下一回合'):Li('Press for each next round','手動開始下一回合')}</button></div>${M.mode==='yt'?`<details class="card" style="max-width:900px;margin:0 auto;width:100%"><summary style="cursor:pointer;font-weight:800">${Li('Song list','歌曲清單')} (${mcSongList().length})</summary><p style="margin:8px 0;color:var(--mute)">${L('One YouTube link per line, then the song name. A random song plays each round, starting somewhere in the middle.','每行一個 YouTube 連結，後面加歌名。每回合隨機播放一首，從歌曲中段開始。')}</p><textarea id="mcSongs" style="min-height:220px;font-family:ui-monospace,monospace;font-size:14px">${esc(mcSongText())}</textarea><div class="ctl"><button class="ghost" data-act="mcsongsreset">${Li('Reset to default songs','恢復預設歌曲')}</button></div></details>`:''}`;
+  if(M.phase==='setup'){const n=onlineIds().length;return G3CSS+`<div class="g3">${head}<p class="lead2" style="margin:0">${L('A song plays on this screen. When it stops, tap SIT on your phone as fast as you can! There are fewer seats than players, so the slowest are out. Tapping before the music stops locks your phone for a second.','主畫面播放歌曲，音樂一停，立刻在手機上按「坐下」！椅子比人少，最慢的人出局。音樂停之前按的話，手機會被鎖住一秒。')}</p>${n>=2?`<p style="text-align:center;font-size:24px;font-weight:800;margin:0">${n} ${Li('players','人')} → ${mcSeatsFor(n)} ${mcSeatsFor(n)===1?Li('seat in round 1','張椅子（第一回合）'):Li('seats in round 1','張椅子（第一回合）')}</p>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="mcnew" style="font-size:26px">${Li('Start','開始')} (${n} ${Li('players','人')})</button></div>${opts}</div>`;}
   const info=`<p style="text-align:center;font-size:26px;font-weight:800;margin:0">${Li('Round','第')} ${M.round} · ${M.alive.length} ${Li('players','人')} · ${M.seats} ${M.seats===1?Li('seat','張椅子'):Li('seats','張椅子')}</p>`;
-  if(M.phase==='music')return G3CSS+`<div class="g3">${head}${info}${M.own?'':`<p style="text-align:center;font-size:28px;font-weight:800;margin:0">🎄 ${esc(CAROLS[M.song].n)} <small class="zh">${CAROLS[M.song].z}</small></p>`}<div style="font-size:120px;text-align:center"><span class="shake">🎵</span> <span class="shake" style="animation-delay:.15s">💃</span> <span class="shake" style="animation-delay:.3s">🕺</span></div>${chairs(M.seats)}<p class="lead2" style="text-align:center;margin:0">${L("Wait for the music to stop… don't tap early!",'等音樂停下來…不要太早按！')}</p><div class="ctl" style="justify-content:center"><button class="sun" data-act="mcstop" style="font-size:${M.own?34:20}px;${M.own?'padding:22px 50px;background:#e5383b':''}">⏹ ${Li('STOP the music','停止音樂')}</button><button class="ghost" data-act="mcend">${Li('End game','結束遊戲')}</button></div></div>`;
+  if(M.phase==='music')return G3CSS+`<div class="g3">${head}${info}${M.mode==='carol'?`<p style="text-align:center;font-size:28px;font-weight:800;margin:0">🎵 ${esc(CAROLS[M.song].n)} <small class="zh">${CAROLS[M.song].z}</small></p>`:M.mode==='yt'&&M.ytName?`<p style="text-align:center;font-size:28px;font-weight:800;margin:0">🎵 ${esc(M.ytName)}</p>`:''}<div style="font-size:120px;text-align:center"><span class="shake">🎵</span> <span class="shake" style="animation-delay:.15s">💃</span> <span class="shake" style="animation-delay:.3s">🕺</span></div>${chairs(M.seats)}<p class="lead2" style="text-align:center;margin:0">${L("Wait for the music to stop… don't tap early!",'等音樂停下來…不要太早按！')}</p><div class="ctl" style="justify-content:center"><button class="sun" data-act="mcstop" style="font-size:${M.mode==='own'?34:20}px;${M.mode==='own'?'padding:22px 50px;background:#e5383b':''}">⏹ ${Li('STOP the music','停止音樂')}</button><button class="ghost" data-act="mcend">${Li('End game','結束遊戲')}</button></div></div>`;
   if(M.phase==='grab'){const n=Object.keys(M.taps).length;return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(50px,7vw,96px);color:#e5383b">${L('STOP! SIT!','停！坐下！')}</h2>${info}<p style="text-align:center;font-size:30px;font-weight:800">${Math.min(n,M.seats)} / ${M.seats} ${M.seats===1?Li('seat taken','張椅子已被坐'):Li('seats taken','張椅子已被坐')}</p></div>`;}
   const outs=M.lastOut.map(k=>`<span class="hot">❌ ${esc(nm(k))}</span>`).join('');
   if(M.phase==='result')return G3CSS+`<div class="g3">${head}<h2 style="text-align:center;font-size:clamp(34px,5vw,60px)">${M.redo?L('Nobody sat down! Same round again','沒有人坐下！這回合重來'):`${M.lastOut.length} ${M.lastOut.length===1?Li('player is out!','人出局！'):Li('players are out!','人出局！')}`}</h2><div class="chips" style="justify-content:center">${outs}</div><p style="text-align:center;font-size:26px;font-weight:800">${M.alive.length} ${Li('players left','人還在場')}</p><div class="chips">${M.alive.map(k=>`<span>🪑 ${esc(nm(k))}</span>`).join('')}</div>${M.auto?`<p style="text-align:center;font-size:26px;font-weight:800;margin:0">${Li('Next round in','下一回合倒數')} <b id="mcNext">5</b></p>`:''}<div class="ctl" style="justify-content:center"><button class="sun" data-act="mcnext" style="font-size:24px">${M.auto?Li('Start now','立即開始'):Li('Next round','下一回合')} (${M.round+1})</button><button class="ghost" data-act="mcend">${Li('End game','結束遊戲')}</button></div></div>`;
@@ -760,6 +796,7 @@ function renderHost(){
   const st=$('stage');
   if(document.activeElement&&document.activeElement.id==='qtext'&&S.game==='quiz'&&S.quiz.phase==='idle')return;
   if(S.game==='draw'&&(S.draw.spinning||['drawNames','drawPrizes'].includes(document.activeElement?.id)))return;
+  if(S.game==='mc'&&document.activeElement?.id==='mcSongs')return;
   st.innerHTML=({lobby:hLobby,bingo:hBingo,quiz:hQuiz,ttl:hTTL,ttt:hTTT,rps:hRPS,draw:hDraw,tap:hTap,stop:hStop,pot:hPot,mc:hMC})[S.game]();
   hostTick();
 }
@@ -892,6 +929,8 @@ function hostTick(){
   if(S.game==='pot')potTick(now);
   if(S.game==='mc')mcTick(now);
   if(S.game!=='mc'||S.mc.phase!=='music')mcMusicOff();
+  if(S.game!=='mc'||!['music','grab'].includes(S.mc.phase)){ytShow(false);if(S.game!=='mc'||S.mc.phase!=='grab')ytPause();}
+  if(S.game==='mc'&&S.mc.phase==='music'&&S.mc.mode==='yt'&&S.mc.musicEnd===Infinity&&S.mc.ytWait&&now>S.mc.ytWait){S.mc.ytWait=0;mcYtFallback();}
   if(S.game==='rps'&&S.rps.phase==='pick'){if(now>=S.rps.deadline)rpsReveal();setLeft('rps',S.rps.deadline,RLIM);}
   if(S.game==='ttt'){const t=S.ttt;if(t.seats.X&&t.seats.O){if(tTimeout(t.g))changed();setLeft('ttt',t.g.deadline,TLIM);}else t.g.deadline=now+TLIM;}
   if(S.game==='ttl'&&S.ttl.phase==='vote'){const T=S.ttl;if(now>=T.deadline)ttlReveal();setLeft('ttl',T.deadline,VLIMIT);}
@@ -899,7 +938,7 @@ function hostTick(){
 function setLeft(k,dl,lim){const left=Math.max(0,dl-Date.now());const a=document.querySelector(`[data-left="${k}"]`);if(a)a.textContent=Math.ceil(left/1000);const b=document.querySelector(`[data-bar="${k}"]`);if(b)b.style.width=(left/lim*100)+'%';}
 setInterval(()=>{hostTick();if(mode==='play')playTick();},250);
 
-$('stage').addEventListener('input',e=>{if(e.target.id==='qtext')qEdit.text=e.target.value;if(e.target.id==='drawNames'){S.draw.manual=e.target.value;S.draw.show=null;store.set('lg-draw-names',e.target.value);}if(e.target.id==='drawPrizes'){S.draw.prizes=e.target.value;store.set('lg-draw-prizes',e.target.value);}});
+$('stage').addEventListener('input',e=>{if(e.target.id==='qtext')qEdit.text=e.target.value;if(e.target.id==='mcSongs')store.set('lg-mc-songs',e.target.value);if(e.target.id==='drawNames'){S.draw.manual=e.target.value;S.draw.show=null;store.set('lg-draw-names',e.target.value);}if(e.target.id==='drawPrizes'){S.draw.prizes=e.target.value;store.set('lg-draw-prizes',e.target.value);}});
 $('stage').addEventListener('focusout',e=>{if(['drawNames','drawPrizes'].includes(e.target.id))setTimeout(()=>{changed();},0);});
 let qEdit={open:false,text:'',msg:''};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.game=b.dataset.game;changed();});
@@ -945,7 +984,8 @@ $('stage').addEventListener('click',e=>{
     case'mcnew':mcNew();break;
     case'mcnext':mcRound();break;
     case'mcend':mcMusicOff();S.mc.phase='final';changed();break;
-    case'mcown':S.mc.own=!S.mc.own;changed();break;
+    case'mcown':S.mc.mode=({yt:'own',own:'carol',carol:'yt'})[S.mc.mode];changed();break;
+    case'mcsongsreset':try{localStorage.removeItem('lg-mc-songs');}catch(e){}changed();break;
     case'mcstop':if(S.mc.phase==='music')mcStop();break;
     case'mcauto':S.mc.auto=!S.mc.auto;changed();break;
     case'mcrem':{const n=b.dataset.n;S.mc.rem=n==='half'?'half':Number(n);changed();break;}
