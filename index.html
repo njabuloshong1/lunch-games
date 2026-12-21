@@ -703,11 +703,11 @@ function onMsg(d){
     if(ok){B.winners.push({cid,at:B.called.length});B.auto=false;toast(`<div class="big" style="color:var(--I)">BINGO!</div><h2 style="font-size:40px;margin-top:8px">${esc(players.get(cid)?.name)}</h2><p>${['1st','2nd','3rd'][B.winners.length-1]||B.winners.length+'th'} winner · 第 ${B.winners.length} 位贏家</p>`,6000);say('Bingo! '+(players.get(cid)?.name||''));}
     changed();
   }else if(d.t==='q_ans'&&S.game==='quiz'){
-    const Q=S.quiz;if(Q.phase!=='q'||d.qi!==Q.i||Q.answers[cid])return;
+    const Q=S.quiz;if(Q.phase==='q'&&d.qi===Q.i&&Q.answers[cid]){sendTo(cid,viewFor(cid));return;}if(Q.phase!=='q'||d.qi!==Q.i||Q.answers[cid])return;
     const a=Number(d.a);if(!(a>=0&&a<Q.qs[Q.i].o.length))return;
     Q.answers[cid]={a,ms:Date.now()-Q.start};
     const online=[...players.values()].filter(p=>p.online).length;
-    if(Object.keys(Q.answers).length>=online)quizReveal();else changed();
+    if(Object.keys(Q.answers).length>=online)quizReveal();else{sendTo(cid,viewFor(cid));hostOnly();}
   }else if(d.t==='ttl_sub'&&S.game==='ttl'){
     const T=S.ttl;if(T.done.includes(cid))return;
     const s=(Array.isArray(d.s)?d.s:[]).slice(0,3).map(x=>clean(x,120));
@@ -723,7 +723,7 @@ function onMsg(d){
     if(role&&S.ttt.seats.X&&S.ttt.seats.O&&tApply(S.ttt.g,role,d.a)){if(S.ttt.g.winner&&S.ttt.g.winner!=='draw')toast(`<div class="big">${esc(players.get(cid)?.name)}</div><p>${L('wins tic-tac-toe!','贏得井字棋！')}</p>`,3500);}
     changed();
   }else if(d.t==='tap_n'&&S.game==='tap'){
-    const T=S.tap;if(T.phase==='go'&&d.r===T.round&&Date.now()<=T.endAt+2500){const n=Math.min(Math.max(0,Number(d.n)|0),T.dur*25);if(n>(T.counts[cid]||0))T.counts[cid]=n;}
+    const T=S.tap;if((T.phase==='go'||T.phase==='done')&&d.r===T.round&&Date.now()<=T.endAt+30000){const n=Math.min(Math.max(0,Number(d.n)|0),T.dur*25);if(n>(T.counts[cid]||0)){T.counts[cid]=n;if(T.phase==='done')changed();}else if(T.phase==='done')sendTo(cid,viewFor(cid));}
   }else if(d.t==='stop_at'&&S.game==='stop'){
     const P=S.stop,ms=Number(d.ms);if(P.phase==='go'&&d.r===P.round&&P.res[cid]==null&&ms>0&&ms<=P.target*1000+5000){P.res[cid]=Math.round(ms);sendTo(cid,viewFor(cid));hostOnly();if(onlineIds().every(k=>P.res[k]!=null))stopDone();}
   }else if(d.t==='mc_sit'&&S.game==='mc'){
@@ -731,7 +731,7 @@ function onMsg(d){
   }else if(d.t==='pot_pass'&&S.game==='pot'){
     if(d.r===S.pot.round)potPass(cid);
   }else if(d.t==='rps_pick'&&S.game==='rps'){
-    if(S.rps.phase==='pick'&&RMOVES[d.m]){S.rps.picks[cid]=d.m;const all=[...players.entries()].filter(([k,p])=>p.online).every(([k])=>S.rps.picks[k]);if(all)rpsReveal();else changed();}
+    if(S.rps.phase==='pick'&&RMOVES[d.m]){S.rps.picks[cid]=d.m;const all=[...players.entries()].filter(([k,p])=>p.online).every(([k])=>S.rps.picks[k]);if(all)rpsReveal();else{const t=rpsTeamOf(cid);for(const k of rpsMembers(t))sendTo(k,viewFor(k));hostOnly();}}
   }else if(d.t==='ttt_again'&&S.game==='ttt'){
     if(['X','O'].some(r=>S.ttt.seats[r]===cid)&&S.ttt.g.winner){S.ttt.g=tFresh(S.ttt.g);}changed();
   }else if(d.t==='ttl_vote'&&S.game==='ttl'){
@@ -739,7 +739,7 @@ function onMsg(d){
     const v=Number(d.v);if(!(v>=0&&v<3))return;
     T.votes[cid]=v;
     const voters=[...players.entries()].filter(([k,p])=>p.online&&k!==T.cur).length;
-    if(Object.keys(T.votes).length>=voters)ttlReveal();else changed();
+    if(Object.keys(T.votes).length>=voters)ttlReveal();else{sendTo(cid,viewFor(cid));hostOnly();}
   }
 }
 
@@ -762,7 +762,7 @@ function viewFor(cid){
   }else if(S.game==='tap'){
     const T=S.tap;Object.assign(v,{phase:T.phase,round:T.round,dur:T.dur,k:[T.phase,T.round]});
     if(T.phase==='go')v.startIn=T.startAt-Date.now();
-    if(T.phase==='done'){const b=tapBoard(),i=b.findIndex(x=>x.cid===cid);Object.assign(v,{mine:T.counts[cid]||0,rank:i<0?0:i+1,of:b.length,top:b.slice(0,5).map(x=>({name:x.name,n:x.n}))});}
+    if(T.phase==='done'){const b=tapBoard(),i=b.findIndex(x=>x.cid===cid);v.k=[T.phase,T.round,T.counts[cid]||0,b.slice(0,5).map(x=>x.n).join()];Object.assign(v,{mine:T.counts[cid]||0,rank:i<0?0:i+1,of:b.length,top:b.slice(0,5).map(x=>({name:x.name,n:x.n}))});}
   }else if(S.game==='stop'){
     const P=S.stop;Object.assign(v,{phase:P.phase,round:P.round,target:P.target,show:P.show,mine:P.res[cid]??null,k:[P.phase,P.round,P.res[cid]!=null,P.target]});
     if(P.phase==='go')v.startIn=P.startAt-Date.now();
@@ -1185,7 +1185,7 @@ function p3loop(fn){cancelAnimationFrame(p3raf);const f=()=>{if(fn()!==false)p3r
 function pTap(st,v){
   cancelAnimationFrame(p3raf);
   if(v.phase==='setup'){st.innerHTML=`<div class="card wait"><div class="big">👆 ${L('Fastest tapper','狂點大賽')}</div><p>${L(`Get your fingers ready! You'll have ${v.dur} seconds.`,`準備好你的手指！你有 ${v.dur} 秒。`)}</p></div>`;return;}
-  if(v.phase==='done'){st.innerHTML=`<div class="card wait" style="${v.rank===1?'background:var(--sun)':''}"><div class="big">${v.mine||0} ${Li('taps','下')}</div><p style="font-size:20px"><b>${v.rank?`#${v.rank} / ${v.of}`:''}</b></p></div><div class="top5">${(v.top||[]).map((x,i)=>`<div>${medal(i)} ${esc(x.name)}<b>${x.n}</b></div>`).join('')}</div>`;return;}
+  if(v.phase==='done'){const myN=tapL.r===v.round?Math.max(tapL.n,v.mine||0):(v.mine||0);if(tapL.r===v.round&&tapL.n>(v.mine||0)){const m={t:'tap_n',r:v.round,n:tapL.n};send(m);clearTimeout(tapL.rs);tapL.rs=setTimeout(()=>{if(V&&V.game==='tap'&&V.round===m.r&&(V.mine||0)<m.n){send(m);renderPlay();}},1500);}st.innerHTML=`<div class="card wait" style="${v.rank===1?'background:var(--sun)':''}"><div class="big">${myN} ${Li('taps','下')}</div><p style="font-size:20px"><b>${v.rank?`#${v.rank} / ${v.of}`:''}</b></p></div><div class="top5">${(v.top||[]).map((x,i)=>`<div>${medal(i)} ${esc(x.name)}<b>${x.n}</b></div>`).join('')}</div>`;return;}
   if(tapL.r!==v.round){const s=performance.now()+v.startIn;tapL={r:v.round,start:s,end:s+v.dur*1000,n:0,sent:0,last:0,fin:0};}
   st.innerHTML=P3CSS+`<div class="pclock" id="tclk">3</div><div style="text-align:center;font:900 30px 'Baloo 2'" id="tcnt">0</div><button class="bigbtn" id="tbtn" disabled>${L('Wait…','等等…')}</button>`;
   const btn=$('tbtn');
@@ -1258,7 +1258,8 @@ $('pstage').addEventListener('click',e=>{
   const c=e.target.closest('.cell[data-n]');
   if(c){const n=Number(c.dataset.n);marks.has(n)?marks.delete(n):marks.add(n);store.set('lg-m:'+marksKey,[...marks]);c.classList.toggle('mk');c.setAttribute('aria-pressed',marks.has(n));return;}
   if(e.target.closest('#bingoBtn')){send({t:'b_claim'});e.target.closest('#bingoBtn').textContent='Checking… 檢查中';return;}
-  const a=e.target.closest('[data-a]');if(a&&V?.game==='quiz'){send({t:'q_ans',qi:V.qi,a:Number(a.dataset.a)});for(const b of $('pstage').querySelectorAll('[data-a]')){b.disabled=true;b.classList.add(b===a?'pick':'dim');}return;}
+  const a=e.target.closest('[data-a]');if(a&&V?.game==='quiz'){const m={t:'q_ans',qi:V.qi,a:Number(a.dataset.a)},qi=V.qi;send(m);for(const b of $('pstage').querySelectorAll('[data-a]')){b.disabled=true;b.classList.add(b===a?'pick':'dim');}
+    let tries=0;const iv=setInterval(()=>{tries++;const still=V&&V.game==='quiz'&&V.phase==='q'&&V.qi===qi&&V.mine==null;if(!still){clearInterval(iv);return;}if(tries<=4)send(m);else{clearInterval(iv);renderPlay();}},1200);return;}
   const rb=e.target.closest('[data-rps]');if(rb&&V?.game==='rps'){send({t:'rps_pick',m:rb.dataset.rps});V.mine=rb.dataset.rps;renderPlay();return;}
   const ti=e.target.closest('[data-ti]');
   if(ti&&V?.game==='ttt'){const g=V.g,i=Number(ti.dataset.ti),me=V.me;
