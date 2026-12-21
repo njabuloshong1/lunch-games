@@ -688,12 +688,13 @@ function openHost(){
 function sendTo(cid,v){if(mq&&mq.connected)try{mq.publish(TOPIC+code+'/p/'+cid,JSON.stringify(v));}catch(e){}}
 function broadcast(){if(mode!=='host')return;for(const [cid,p] of players)if(p.online)sendTo(cid,viewFor(cid));}
 setInterval(()=>{if(mode!=='host')return;const now=Date.now();let ch=false;for(const [cid,p] of players)if(p.online&&now-(lastSeen.get(cid)||0)>25000){p.online=false;ch=true;}if(ch)changed();},5000);
+let joinT=null,rpsT=null;const rpsDirty=new Set();
 function onMsg(d){
   if(mode!=='host'||!d||typeof d!=='object')return;
   const cid=clean(d.cid,40);if(!cid)return;
   lastSeen.set(cid,Date.now());
   const p=players.get(cid),name=clean(d.name)||p?.name||'Player';
-  if(!p||!p.online||p.name!==name){players.set(cid,{name,online:true,joined:p?.joined||Date.now()});changed();}
+  if(!p||!p.online||p.name!==name){players.set(cid,{name,online:true,joined:p?.joined||Date.now()});hostOnly();clearTimeout(joinT);joinT=setTimeout(changed,1500);}
   if(d.t==='hello'){sendTo(cid,viewFor(cid));return;}
   if(d.t==='b_claim'&&S.game==='bingo'){
     const B=S.bingo,card=B.cards[cid];if(!card)return;
@@ -731,7 +732,7 @@ function onMsg(d){
   }else if(d.t==='pot_pass'&&S.game==='pot'){
     if(d.r===S.pot.round)potPass(cid);
   }else if(d.t==='rps_pick'&&S.game==='rps'){
-    if(S.rps.phase==='pick'&&RMOVES[d.m]){S.rps.picks[cid]=d.m;const all=[...players.entries()].filter(([k,p])=>p.online).every(([k])=>S.rps.picks[k]);if(all)rpsReveal();else{const t=rpsTeamOf(cid);for(const k of rpsMembers(t))sendTo(k,viewFor(k));hostOnly();}}
+    if(S.rps.phase==='pick'&&RMOVES[d.m]){S.rps.picks[cid]=d.m;const all=[...players.entries()].filter(([k,p])=>p.online).every(([k])=>S.rps.picks[k]);if(all)rpsReveal();else{rpsDirty.add(rpsTeamOf(cid));if(!rpsT)rpsT=setTimeout(()=>{rpsT=null;if(S.game!=='rps'||S.rps.phase!=='pick'){rpsDirty.clear();return;}for(const t of rpsDirty)for(const k of rpsMembers(t))sendTo(k,viewFor(k));rpsDirty.clear();},1000);hostOnly();}}
   }else if(d.t==='ttt_again'&&S.game==='ttt'){
     if(['X','O'].some(r=>S.ttt.seats[r]===cid)&&S.ttt.g.winner){S.ttt.g=tFresh(S.ttt.g);}changed();
   }else if(d.t==='ttl_vote'&&S.game==='ttl'){
@@ -1195,7 +1196,7 @@ function pTap(st,v){
     if(t<tapL.start){c.textContent=Math.ceil((tapL.start-t)/1000);btn.disabled=true;btn.innerHTML=L('Get ready…','準備…');}
     else if(t<=tapL.end){c.textContent=((tapL.end-t)/1000).toFixed(1);if(btn.disabled){btn.disabled=false;btn.innerHTML=L('TAP! TAP! TAP!','點！點！點！');try{navigator.vibrate&&navigator.vibrate(80);}catch(e){}}}
     else{c.textContent="Time's up! 時間到！";c.style.fontSize='40px';btn.disabled=true;btn.innerHTML=`${tapL.n} ${Li('taps','下')}`;}
-    if(tapL.n!==tapL.sent&&t-tapL.last>300){tapL.sent=tapL.n;tapL.last=t;send({t:'tap_n',r:tapL.r,n:tapL.n});}
+    if(tapL.n!==tapL.sent&&t-tapL.last>700){tapL.sent=tapL.n;tapL.last=t;send({t:'tap_n',r:tapL.r,n:tapL.n});}
     if(t>tapL.end+400&&tapL.fin<2&&t-tapL.last>500){tapL.fin++;tapL.last=t;send({t:'tap_n',r:tapL.r,n:tapL.n});}
   });
 }
